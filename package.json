@@ -1,6 +1,7 @@
 {
   "name": "skrivemaskin",
   "version": "0.0.0",
+  "description": "A Norskprøven C1 writing coach: exam-style assessment, error patterns and progress tracking.",
   "private": true,
   "type": "module",
   "scripts": {
