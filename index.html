@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<title>Skrivemaskin</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f7ee;--surf:#ffffff;--surf2:#edf2e4;--bdr:#d8e2ca;
+  --txt:#1c2a16;--mut:#7a8e6e;
+  --acc:#2e9b62;--acc-d:rgba(46,155,98,.08);--acc-b:rgba(46,155,98,.28);
+  --red:#c0392b;--red-d:rgba(192,57,43,.07);
+  --yel:#b07d10;--blu:#2e6fb0;--blu-d:rgba(46,111,176,.08);
+  --fmono:'IBM Plex Mono',monospace;--fserif:Georgia,serif;
+  --shadow:0 1px 4px rgba(60,80,40,.08),0 0 0 1px var(--bdr);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--fserif);font-size:14px;line-height:1.6}
+a{color:var(--acc);text-decoration:none}
+button{cursor:pointer;border:none;background:none;color:var(--txt);font-family:inherit;font-size:14px}
+input,textarea,select{background:var(--surf);color:var(--txt);border:1px solid var(--bdr);font-family:inherit;font-size:14px;padding:8px 10px;outline:none;width:100%;border-radius:6px}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-d)}
+select option{background:var(--surf)}
+#nav{display:flex;align-items:center;gap:2px;padding:0 24px;height:52px;border-bottom:1px solid var(--bdr);background:rgba(255,255,255,.92);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10;box-shadow:0 1px 0 var(--bdr)}
+#nav-brand{font-family:var(--fmono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--acc);margin-right:16px;user-select:none}
+.nav-btn{font-family:var(--fmono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;color:var(--mut);border:none;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
+.nav-btn:hover{color:var(--txt);background:var(--surf2)}
+.nav-btn.active{color:var(--acc);background:var(--acc-d);font-weight:600}
+#nav-submit{margin-left:auto;background:var(--acc);color:#fff;border:none;padding:7px 16px;font-family:var(--fmono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;font-weight:600;transition:background .15s}
+#nav-submit:hover{background:#28885a}
+#app{max-width:1100px;margin:0 auto;padding:32px 28px}
+.page{display:none}.page.active{display:block}
+.sec-hdr{font-family:var(--fmono);font-size:9px;font-weight:600;letter-spacing:.16em;color:var(--mut);text-transform:uppercase;padding-bottom:6px;margin:24px 0 12px;border-bottom:1px solid var(--bdr)}
+.card{background:var(--surf);border:1px solid var(--bdr);padding:20px 22px;margin-bottom:12px;border-radius:10px;box-shadow:0 1px 3px rgba(60,80,40,.06)}
+.card-sm{background:var(--surf);border:1px solid var(--bdr);padding:10px 14px;border-radius:8px}
+.scores-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.score-box{background:var(--surf);border:1px solid var(--bdr);padding:14px 18px;min-width:100px;text-align:center;border-radius:10px;box-shadow:0 1px 3px rgba(60,80,40,.06)}
+.score-box .lbl{font-family:var(--fmono);font-size:8px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;display:block;margin-bottom:6px}
+.score-box .val{font-size:26px;font-weight:700;color:var(--acc)}
+.score-box .val.mid{color:var(--yel)}
+.score-box .val.low{color:var(--red)}
+.score-box .sub{display:block;font-family:var(--fmono);font-size:9px;color:var(--mut);margin-top:3px}
+.error-item{border-left:3px solid var(--red);background:var(--red-d);padding:10px 14px;margin-bottom:8px;border-radius:0 6px 6px 0}
+.error-code{font-family:var(--fmono);font-size:10px;font-weight:700;color:var(--red);letter-spacing:.08em}
+.error-code.ctx{color:var(--yel)}
+.error-code.int{color:var(--blu)}
+.error-quote{font-style:italic;color:var(--mut);font-size:13px;margin:3px 0}
+.fossil-flag{font-family:var(--fmono);font-size:8px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.strength-item{border-left:3px solid var(--acc);background:var(--acc-d);padding:8px 14px;margin-bottom:6px;border-radius:0 6px 6px 0}
+.strength-code{font-family:var(--fmono);font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.08em}
+.btn{padding:7px 14px;border:1px solid var(--bdr);font-family:var(--fmono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:var(--surf);color:var(--txt);cursor:pointer;border-radius:6px;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--mut);background:var(--surf2)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.btn.pri:hover{background:#28885a;border-color:#28885a}
+.btn.danger{color:var(--red);border-color:rgba(192,57,43,.3);background:var(--red-d)}
+.btn.sm{padding:4px 10px;font-size:9px}
+.form-row{margin-bottom:16px}
+.form-lbl{font-family:var(--fmono);font-size:9px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;display:block;margin-bottom:6px;font-weight:600}
+.pill{display:inline-block;font-family:var(--fmono);font-size:9px;padding:2px 8px;border:1px solid var(--bdr);color:var(--mut);margin:2px 3px 2px 0;border-radius:12px}
+.pill.acc{border-color:var(--acc-b);color:var(--acc);background:var(--acc-d)}
+.pill.red{border-color:rgba(192,57,43,.3);color:var(--red);background:var(--red-d)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-family:var(--fmono);font-size:9px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;text-align:left;padding:8px 12px;border-bottom:1px solid var(--bdr)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--bdr);vertical-align:top}
+.tbl tr:hover td{background:var(--surf2)}
+.chart-wrap{position:relative;height:200px;margin-bottom:8px}
+.chart-wrap.tall{height:280px}
+.mono{font-family:var(--fmono);font-size:12px}
+.dim{color:var(--mut)}
+.loading{display:none;font-family:var(--fmono);font-size:11px;color:var(--mut);letter-spacing:.08em;padding:16px 0}
+.loading.show{display:block}
+.err-msg{background:var(--red-d);border:1px solid rgba(192,57,43,.3);color:var(--red);padding:10px 14px;font-family:var(--fmono);font-size:11px;margin-bottom:12px;display:none;border-radius:6px}
+.err-msg.show{display:block}
+.shadow-draft{background:rgba(46,111,176,.06);border-left:3px solid var(--blu);padding:16px 18px;font-style:italic;line-height:1.75;margin-bottom:16px;white-space:pre-wrap;font-size:14px;border-radius:0 8px 8px 0}
+.text-annotated{line-height:2.1;white-space:pre-wrap}
+mark.err-span{background:rgba(192,57,43,.12);border-bottom:2px solid var(--red);cursor:help;color:inherit;border-radius:2px}
+mark.err-span.ctx{background:rgba(176,125,16,.12);border-bottom-color:var(--yel)}
+mark.err-span.int{background:rgba(46,111,176,.12);border-bottom-color:var(--blu)}
+.cbar-wrap{margin-bottom:12px}
+.cbar-lbl{font-family:var(--fmono);font-size:9px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:4px}
+.cbar-track{background:var(--surf2);height:6px;border-radius:3px;position:relative}
+.cbar-fill{height:6px;border-radius:3px;transition:width .3s}
+.cbar-range{position:absolute;top:0;height:6px;background:rgba(46,155,98,.2);border-radius:3px}
+.reg-track{background:var(--surf2);height:8px;border-radius:4px;position:relative;margin:8px 0}
+.reg-range{position:absolute;top:0;height:8px;background:rgba(46,155,98,.18);border-radius:4px}
+.reg-marker{position:absolute;top:-4px;width:4px;height:16px;background:var(--acc);border-radius:2px}
+.convo-bubble{padding:10px 14px;margin-bottom:8px;font-size:13px;line-height:1.6;border-radius:8px}
+.convo-bubble.user{background:var(--surf2);text-align:right}
+.convo-bubble.asst{background:var(--acc-d);border-left:2px solid var(--acc)}
+.focus-item{background:var(--surf);border:1px solid var(--bdr);padding:12px 14px;margin-bottom:8px;border-radius:8px}
+.focus-code{font-family:var(--fmono);font-weight:700;font-size:11px;color:var(--acc)}
+.half-life-txt{font-family:var(--fmono);font-size:9px;color:var(--mut);margin-top:4px}
+.info-ico{cursor:help;color:var(--mut);font-size:10px;margin-left:5px;font-weight:400;letter-spacing:0;text-transform:none;font-style:normal;opacity:.7}
+.info-ico:hover{opacity:1}
+#cost-panel{position:fixed;bottom:16px;right:16px;z-index:200;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:0 4px 16px rgba(60,80,40,.14);font-family:var(--fmono);font-size:10px;min-width:200px;max-width:440px;display:none}
+#cost-panel.show{display:block}
+#cost-panel-hdr{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;user-select:none}
+#cost-panel.expanded #cost-panel-hdr{border-bottom:1px solid var(--bdr)}
+#cost-panel-body{display:none;padding:10px 12px 8px}
+#cost-panel.expanded #cost-panel-body{display:block}
+.cost-row{display:flex;align-items:baseline;gap:6px;padding:3px 0;border-bottom:1px solid var(--surf2)}
+.cost-row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <span id="nav-brand">SKRIVEMASKIN</span>
+  <button class="nav-btn" onclick="go('dashboard')">Dashboard</button>
+  <button class="nav-btn" onclick="go('categories')">Kategorier</button>
+  <button class="nav-btn" onclick="go('submissions')">Innsendinger</button>
+  <button class="nav-btn" onclick="go('stats')">Statistikk</button>
+  <button class="nav-btn" onclick="go('settings')">Innstillinger</button>
+  <button id="nav-submit" onclick="go('submit')">+ Analyser tekst</button>
+</nav>
+<div id="app">
+  <div id="pg-dashboard"  class="page"></div>
+  <div id="pg-categories" class="page"></div>
+  <div id="pg-category"   class="page"></div>
+  <div id="pg-submit"     class="page"></div>
+  <div id="pg-detail"       class="page"></div>
+  <div id="pg-submissions"  class="page"></div>
+  <div id="pg-stats"        class="page"></div>
+  <div id="pg-settings"     class="page"></div>
+</div>
+<script>
+// ══ MODELS ════════════════════════════════════════════════════════
+const S='claude-sonnet-4-6', H='claude-haiku-4-5-20251001';
+const PRICING={[S]:{in:3/1e6,out:15/1e6},[H]:{in:.8/1e6,out:4/1e6}};
+let _costLog=[];
+const CEFR_THR={B1:2,B2:3,C1:4,C2:5};
+let cefrMode=false,_currentPage='dashboard',_statsErrFilter=false,_statsCatFilter=null,_d5CatFilter=null,_d5Last5=false,_d7CatFilter=null,_d7Win=null;
+function cefrColor(l){return l==='C2'?'var(--blu)':l==='C1'?'var(--acc)':l==='B2'?'#c8850a':l==='B1'?'#9a7820':'var(--mut)';}
+function cefrYTicks(){
+  if(!cefrMode)return{color:'#7a8e6e',font:{size:10}};
+  const m={2:'B1',3:'B2',4:'C1',5:'C2'};
+  return{color:'#7a8e6e',font:{size:10},callback:v=>m[+v]!==undefined?m[+v]:String(v)};
+}
+
+// ══ CATEGORIES ════════════════════════════════════════════════════
+const CATS=[
+  {id:'written_argument',label:'Written Argument'},
+  {id:'formal_letter',   label:'Formal Letter'},
+  {id:'fiction',         label:'Fiction'},
+  {id:'casual_text',     label:'Casual Text Messaging'},
+  {id:'kronikk',         label:'Kronikk / Kommentar'},
+  {id:'literary_response',label:'Literary Response'},
+  {id:'uncategorised',   label:'Uncategorised'},
+];
+
+// ══ ERROR TAXONOMY ═════════════════════════════════════════════════
+const ERRORS={
+  V2:        {group:'Grammar',   conf:'high',        label:'V2 word order'},
+  SUBJ:      {group:'Grammar',   conf:'high',        label:'Subject omission/misplacement'},
+  AGR:       {group:'Grammar',   conf:'high',        label:'Agreement (gender/number/definiteness)'},
+  TENSE:     {group:'Grammar',   conf:'contextual',  label:'Tense selection/consistency'},
+  MODAL:     {group:'Grammar',   conf:'contextual',  label:'Modal verb misuse'},
+  SUBCLAUSE: {group:'Grammar',   conf:'high',        label:'Subordinate clause structure'},
+  VALENCY:   {group:'Grammar',   conf:'contextual',  label:'Verb valency/argument structure'},
+  INFLECT:   {group:'Grammar',   conf:'high',        label:'Incorrect inflection'},
+  DERIVATION:{group:'Grammar',   conf:'high',        label:'Wrong derivational form'},
+  ORTH:      {group:'Grammar',   conf:'high',        label:'Orthographic form'},
+  PREP:      {group:'Vocabulary',conf:'contextual',  label:'Preposition choice'},
+  COLLOCATE: {group:'Vocabulary',conf:'contextual',  label:'Wrong collocation'},
+  FALSE:     {group:'Vocabulary',conf:'contextual',  label:'False friend / L1 interference'},
+  VAGUE:     {group:'Vocabulary',conf:'interpretive',label:'Imprecise word choice'},
+  REG:       {group:'Vocabulary',conf:'interpretive',label:'Register mismatch'},
+  COHESION:  {group:'Discourse', conf:'contextual',  label:'Missing/weak cohesive device'},
+  CONNECTOR: {group:'Discourse', conf:'contextual',  label:'Wrong/overused connective'},
+  REDUNDANT: {group:'Discourse', conf:'contextual',  label:'Redundancy/repetition'},
+  STRUCT:    {group:'Discourse', conf:'interpretive',label:'Structural issue'},
+  REFL:      {group:'Discourse', conf:'interpretive',label:'Inappropriate self-reference (I-centred, informal frame)'},
+};
+const VALID_CODES=new Set(Object.keys(ERRORS));
+const STR_CODES=new Set(['V2-OK','SUBCLAUSE-OK','MODAL-OK','COLLOCATE-OK','REG-OK','MANGFOLD-OK','COHESION-OK','STRUCT-OK']);
+
+// ══ REGISTER LEXICON (~80 key words, -2 to +2) ════════════════════
+const REG_LEX={
+  'kul':-2,'fett':-2,'digg':-2,'sykt':-2,'dritbra':-2,'kødde':-2,'bølle':-2,'jalla':-2,
+  'gøy':-1,'greie':-1,'veldig':-1,'ganske':-1,'liksom':-1,'altså':-1,'jo':-1,'bare':-1,
+  'egentlig':-1,'faktisk':-1,'ting':-1,'folk':-1,'synes':-1,'masse':-1,'skikkelig':-1,
+  'imidlertid':1,'derimot':1,'likevel':1,'dessuten':1,'videre':1,'følgelig':1,'dermed':1,
+  'således':1,'hevde':1,'påpeke':1,'fremheve':1,'vurdere':1,'analysere':1,'drøfte':1,
+  'belyse':1,'understreke':1,'konsekvens':1,'forutsetning':1,'perspektiv':1,'aspekt':1,
+  'tilnærming':1,'gjennomføre':1,'iverksette':1,'bidra':1,'utfordring':1,'argumentere':1,
+  'idet':2,'hvorvidt':2,'vedrørende':2,'henholdsvis':2,'sistnevnte':2,'førstnevnte':2,
+  'overordnet':2,'grunnleggende sett':2,'oppsummeringsvis':2,'ovennevnte':2,
+  'i henhold til':2,'med hensyn til':2,'sett i lys av':2,
+};
+const REG_ALTS={
+  'kul':['imponerende','positiv'],'fett':['utmerket','fremragende'],'digg':['tiltalende','behagelig'],
+  'sykt':['svært','særdeles','ekstremt'],'dritbra':['utmerket','fremragende'],'kødde':['spøke'],
+  'bølle':['mobbe','trakassere'],'jalla':['slurvete','dårlig'],
+  'gøy':['morsomt','underholdende'],'greie':['klare','mestre','håndtere'],
+  'veldig':['svært','særdeles','ytterst'],'ganske':['nokså','forholdsvis','relativt'],
+  'liksom':['tilsynelatende','som om'],'altså':['det vil si','med andre ord'],
+  'jo':['nemlig'],'bare':['kun','utelukkende','simpelthen'],
+  'egentlig':['i realiteten','strengt tatt'],'faktisk':['faktisk (kontekstuell)'],
+  'ting':['aspekter','forhold','spørsmål'],'folk':['mennesker','befolkning','aktører'],
+  'synes':['mener','hevder','vurderer'],'masse':['en rekke','tallrike'],
+  'skikkelig':['ordentlig','virkelig'],
+};
+const CALIBRATION_ANCHORS=[
+  {score:2,level:'B1',text:'Hei kjære styret, Jeg lurer på å lage en sommerfest i borettslaget, fordi mange familier bor i område og vi kjenner ikke hverandre. Jeg tror at det blir veldig bra at vi planlegger en fin fest til alle. Vi kan grille og noen kan ta med seg hva di vil. Barna kan leke med hverandre og de har en god dag. Familiene snakker sammen og de kan kjenne med hverandre og de kan besøke hverandre etter på. Vi kan fortelle til alle hva vi terenger til og bedre borettslaget oss. Jeg vet ikke hva du mener, derfor venter jeg på svar. Mvh Ole',note:'HK-dir sensor rating: B1. Coherent short text, high-frequency vocabulary, task fulfilled at surface level.'},
+  {score:3,level:'B2',text:'Jeg er ateist. Men jeg respekterer alle religioner, alle trossamfunn, og har ingen ting mot de religiøse. Men det er en helt annen sak når vi snakker om fridager som er knyttet til religion. Jeg mener at det er litt meningsløs for meg hvis jeg må være hjemme og gjør ingenting om slike dager. Jeg vil heller planlegge min ferie slik at jeg kan bruke mine fridager på en måte som passer best for meg - for eks., reise. Flybilletter er for dyrt rundt juletid, og hoteller er full booket i påsketid. Jeg kan heller ikke bruke våre fellesvaskeri når det er kristne høytider, for de er stengt! Hvordan får jeg slappe av om det er slik at staten sier at jeg må bruke de dagene som fridager? Jeg synes det er en kjempe god ide hvis ansatte blir gitt et visst antall fridager de kan bruke når de vil. Det betyr at de som er religiøse - ikke bare kristne - kan ta fri i sine religiøse høytider, og de som er ikke religiøse som meg kan planlegge våre egne fridager bedre! Spør dere meg, er det en vinn-vinn for alle! Samtidig, jeg lurer litt på hva slags påvirkning dette kan ha på skoledager, for eksempel. Når skulle lærerne ta fri? Skoleferie per idag er selvfølgelig knyttet til kristne høytider. Hvis flere lærere vil heller jobbe i jule- eller påsketid, vil vi få kaos, tror jeg! Det kan ikke løses så enkelt, og vi trenger en nasjonal debatt rundt temaet.',note:'HK-dir sensor rating: B2. Adequate range, some precision lapses, communication succeeds throughout.'},
+  {score:3.5,level:'B2-tak',text:'Trolltunga, Prekestolen, Galdhøpiggen – Norges vakreste steder har blitt til gravplasser for mange mennesker som ikke ante hvilke farer ventet på dem i ferien. Hvert år kommer turister fra hele verden til Norge for å oppsøke den ville og uberørte naturen i dette landet. Her ønsker de å oppleve noe spennende, noe de ikke er fortrolig med, noe som faktisk har blitt fremmed for det moderne mennesket. I norsk natur ser vi turgåere som er kledd som om de skulle gå på shoppingtur, bymennesker som pleier å gå på finsko til kontorene sine, men som ikke er vant til å orientere seg i et åpent landskap og som ikke har lært å klatre på et fjell eller balansere på et tre over en elv. De kommer fra sin trygge hverdag i Berlin, Paris og London og havner plutselig i uvær på fjell og på sjø, de går seg vill i terreng med stup på mange hundre meter eller finner seg igjen omgitt av bjørner, ulver og mannevonde elger. Turistnæringen er en viktig del av norsk økonomi, og bare av denne grunnen burde det være klart at denne situasjonen er uholdbar. Men ville skilt og gjerder hjelpe i denne situasjonen? Turistene som reiser til Norge for å oppsøke naturen vil etter all sannsynlighet ikke bry seg om slike advarsler. Og selv om man har noen gjerder ved hovedattraksjonene, så vil det uansett ikke være mulig å sette opp skilt ved alle farlige steder i norsk natur. Om vi virkelig vil garantere for turistenes sikkerhet, må vi gå en annen vei. Norsk natur må generelt ikke lenger være tilgjengelig for turister. Naturen er ingen fritidspark. Først når mennesker ikke lenger har adgang vil norsk natur virkelig være uberørt. Da vil adgang bare være mulig med eget sertifikat, for jegere, landmålere eller turgåere som har avlagt egen natureksamen. For turistene derimot bør det bygges egne fritidsanlegg, såkalte 1,5-m-park: stup på maksimalt 1,5 meter, elver med bredde på maksimalt 1,5 meter og vann med en dybde på maksimalt 1,5 meter. Dette ville gjøre turistene tryggere og samtidig øke inntektene for turistnæringen. Noen vil kanskje mene at dette er et urealistisk scenario. .. Sikkerhet er fremtiden, både for turistene og for norsk natur.',note:'HK-dir sensor rating: B2 (Tekst 11) — but ONLY because B2 is the highest level this test measures. Sensor explicitly notes: "bredt og variert ordforråd og uttrykker seg med god leksikalsk presisjon. Bare noen få steder røper uttrykksmåtene at det ikke dreier seg om en god morsmålsbruker" and concludes "Det er likevel ikke mulig å vurdere om besvarelsen kan plasseres på et nivå over B2, siden B2 er det høyeste nivået denne prøven måler på." In other words: this text likely exceeds B2 but cannot be rated higher due to the test ceiling. CONTRAST WITH Tekst 2C below: both sit at the B2/C1 boundary, but Tekst 11 demonstrates STRONG vocabulary precision (likely C1), while Tekst 2C fails C1 precisely because of weak vocabulary precision.'},
+  {score:3.5,level:'B2/C1-grense — Ikke bestått C1',text:'Sosiale medier har hatt en veldig stor innflytelse på samfunnet i de siste ti årene. I dag har det vært nesten umulig å fungere uten sosiale medier, for eksempel, Facebook, Twitter, Instagram osv. og barna og de unge i den nye generasjonen har tilgang til de fleste sosiale mediene. Det er mange studier som har vist de negative effektene til sosiale medier, for eksempel, et dårligere sosialt liv, avhengighet, depresjon og sosial tilbakeståelse. Det kan være problematisk, for barna spesielt, når de blir utsatt til sosiale medier på et slikt lavt aldersnivå, og vi må derfor begrense bruken av sosiale medier for dem. Selv om mange av de sosiale medier portalene har en aldergrense, er barna og de unge smart nok å skape tilgang til de mediene som ikke har den. Av de mange problemene, blir barna utsatt til mobbing, noe som har blitt en stor sak i mange land. For eksempel, ble 2 jenter arrestert for mobbing i 2010 i Norge. Mobbing kan føre til et lavt selvtillit blant barna. Studier har vist at mobbing i alle former, på nettet, fysisk eller mentalt har i stor grad ført til selv utviklings forstyrrelser og atferds problemer hos barna. Noen holder argumenter at sosiale medier bidrar til barnas akademisk kunnskap og ferdigheter. I tillegg sier noen at sosiale medier bidrar til barnas sosialt liv og fellesskap. Men etter min mening kan barna lære mer av andre ressurser som naturen, observasjoner, bøker, skoler, lærere og foreldrene enn sosiale medier. Det trengs ikke sosiale medier for å beskytte det sosiale livet. Derimot trenger barna å gå ut, leke og løpe i naturen. Da holder barna seg selv i form og skaper fysikalsk kontakt og fellesskap med andre barn. Det er foreldrene som spiller den viktigste rollen i denne saken. De må ta hensyn til at barna kan få tilgang til bare de websidene som er akademiske og faglige. Mange folk sier at sosiale medier spiller en viktig rolle i et barns utvikling på en moderne måte. Derfor synes jeg at det er nødvendig at barna ser på de aller viktigste portalene. I tillegg synes jeg sosiale medier jo representerer ytringsfrihet og en ny måte å lære på, men barna må være beskyttet mot de farlige effektene ved å sette en brukens begrense slik at barna kan være barn så lengede kan.',note:'HK-dir sensor rating: Ikke bestått C1 (Tekst 2C). Official sensor comment: "Besvarelsen har tydelig argumentasjon og god sammenheng og fremdrift. Feil og mangler i vokabular det mest fremtredende. Denne svakheten i presisjonsnivået gjør at teksten ikke når helt opp til C1." CONTRAST WITH Tekst 11 above: both sit at the B2/C1 boundary, but this text fails C1 due to WEAK vocabulary precision, while Tekst 11 passes the vocabulary bar but is capped by the test ceiling. This contrast isolates presisjonsnivå as the decisive variable: same score, same boundary, different vocabulary precision, different outcome.'},
+  {score:4,level:'C1',text:'Bør man begrense bruken av sosiale medier for barn? Hvert år begynner flere og flere barn å bruke sosiale medier. Selv om noen påstår at økt bruk av sosiale medier kan føre til et bedre informert og mer sosialt samfunn, er det likevel mange som mener at yngre barn ikke bør få lov til å delta på sosiale medier på grunn av mobbing og andre mulige farer knyttet til disse nettsidene. Jeg er mest enig med det siste, og i dette essayet presenterer jeg to av argumentene mine. For det første har sosiale medier blitt et sted der falske nyheter kan bli lett og raskt delt ut. Et økende antall voksne og eldre barn har blitt flinkere i kildekritikk i de siste årene. Likevel er yngre barn ikke så vant til å spørre om noe de har lest, er sant eller ikke. Som resultat av dette kan de blir utsatt for farlige eller falske historier og meninger. For det andre har mobbing blitt et økende problem blant yngre barn, og dette har mye å gjøre med sosiale medier. Siden det er mulig for brukere å skape falske kontoer på de fleste sosiale medier, er det ganske lett for brukere å sende anonymiserte meldinger til dem som de har lyst til å trakassere. I tillegg er det nesten umulig for voksne å vite når et barn blir mobbet på internett, i motsetning til mobbing som foregår på skole eller hjemme. På grunn av dette kan mobbing som skjer på sosiale medier, være enda farligere, og særlig for yngre barn. Dette vil ikke si at barn ikke bør bruke internett i det hele tatt: Tvert imot kan nettsider - til og med sosiale medier - være lærerike og morsomme steder for både barn og voksne. Likevel er det viktig at barn er gamle nok til å handle farene som kan finnes der.',note:'HK-dir sensor rating: C1 (Tekst 2B). Official sensor comment: "Godt skrevet, med god argumentasjon, oppbygging og sammenheng. Teksten har kompleksitet og variasjon i språket og få feil." Note: complexity and variation explicitly cited alongside low error count.'},
+];
+
+// ══ SYNONYM CLUSTERS ══════════════════════════════════════════════
+const CLUSTERS={
+  motion_verbs:['gå','dra','reise','bevege','flytte','vandre','krysse','forflytte'],
+  communication_verbs:['si','fortelle','forklare','påpeke','hevde','argumentere','drøfte','bemerke','understreke','fremheve'],
+  think_verbs:['tenke','mene','tro','anse','betrakte','vurdere','reflektere','overveie','resonnere'],
+  cause_verbs:['føre til','medføre','forårsake','resultere i','bidra til','fremkalle','utløse'],
+  show_verbs:['vise','demonstrere','illustrere','synliggjøre','avdekke','belyse','tydeliggjøre'],
+  increase_verbs:['øke','vokse','stige','ekspandere','eskalere','forsterke','intensivere'],
+  decrease_verbs:['minke','synke','redusere','avta','svekke','dempe','begrense'],
+  formal_connectives:['imidlertid','derimot','likevel','dessuten','videre','følgelig','dermed','således','dog'],
+  hedging:['muligens','kanskje','antagelig','trolig','sannsynligvis','tilsynelatende'],
+  argument_markers:['for det første','for det andre','på den ene siden','på den andre siden','i tillegg','ikke minst'],
+  size_adj:['stor','enorm','betydelig','vesentlig','markant','betraktelig','massiv','overveldende'],
+  small_adj:['liten','minimal','ubetydelig','marginal','beskjeden','begrenset'],
+  positive_eval:['bra','god','fremragende','utmerket','formidabel','enestående','imponerende'],
+  negative_eval:['dårlig','svak','mangelfull','utilstrekkelig','problematisk','bekymringsfull'],
+  formal_nouns:['konsekvens','implikasjon','forutsetning','perspektiv','aspekt','dimensjon','tilnærming'],
+  time_expressions:['i dag','for øyeblikket','i den senere tid','fremover','på lang sikt','på kort sikt'],
+  stance_markers:['etter min mening','etter mitt syn','slik jeg ser det','sett fra mitt ståsted'],
+  contrast_markers:['til tross for','på tross av','til forskjell fra','i motsetning til'],
+  certainty_markers:['utvilsomt','åpenbart','selvfølgelig','uten tvil','naturligvis'],
+  importance_markers:['viktig','avgjørende','vesentlig','betydningsfull','sentral','grunnleggende'],
+  change_verbs:['endre','forandre','transformere','omforme','modifisere','justere','tilpasse'],
+  affect_verbs:['påvirke','berøre','angå','treffe','ramme','prege','forme'],
+  problem_nouns:['problem','utfordring','vanskelighet','hinder','barriere','dilemma'],
+  solution_nouns:['løsning','tiltak','strategi','grep','metode','fremgangsmåte'],
+  abstract_nouns:['frihet','ansvar','rettighet','plikt','tillit','integritet','verdighet'],
+  society_nouns:['samfunn','befolkning','fellesskap','generasjon','klasse','gruppe'],
+  claim_verbs:['hevde','påstå','fastslå','konstatere','slå fast','erklære'],
+  evidence_markers:['ifølge','basert på','i lys av','med tanke på','på bakgrunn av'],
+  academic_verbs:['analysere','drøfte','vurdere','undersøke','belyse','diskutere','redegjøre for'],
+  emotion_verbs:['føle','oppleve','merke','erfare','lide','nyte','glede seg','bekymre seg'],
+};
+
+// ══ STORAGE ═══════════════════════════════════════════════════════
+const LS_SUBS='sm_submissions', LS_META='sm_meta', LS_DRAFT='sm_draft';
+function loadSubs(){try{return JSON.parse(localStorage.getItem(LS_SUBS)||'[]')}catch{return[]}}
+function saveSubs(s){
+  try{localStorage.setItem(LS_SUBS,JSON.stringify(s));}
+  catch(e){if(e.name==='QuotaExceededError')alert('Lagring full — last ned en sikkerhetskopi fra Innstillinger før du fortsetter.');else throw e;}
+}
+function loadMeta(){try{return JSON.parse(localStorage.getItem(LS_META)||'{}')}catch{return{}}}
+function saveMeta(m){
+  try{localStorage.setItem(LS_META,JSON.stringify(m));}
+  catch(e){if(e.name==='QuotaExceededError')alert('Lagring full — last ned en sikkerhetskopi fra Innstillinger.');else throw e;}
+}
+
+const DEF_CT={
+  mean_sentence_length:{min:12,max:22},
+  subordinate_clause_rate:{min:.28,max:.52},
+  passive_rate:{min:.04,max:.18},
+  nominalisation_rate:{min:.06,max:.18},
+};
+function computeOverall(sc){
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const vals=dims.map(d=>sc[d]).filter(v=>typeof v==='number'&&v>0);
+  return vals.length?+Math.min(...vals).toFixed(2):0;
+}
+
+// ══ CLIENT COMPUTATIONS ═══════════════════════════════════════════
+function countWords(t){return t.trim().split(/\s+/).filter(Boolean).length}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function today(){return new Date().toISOString().slice(0,10)}
+function fmtDate(d){return d?new Date(d+'T12:00').toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}):''}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function scoreClass(v){return v>=4?'':v>=3?'mid':'low'}
+function scoreColor(v){return v>=4?'#2e9b62':v>=3?'#b07d10':'#c0392b'}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return Math.abs(h).toString(36).slice(0,6)}
+function computeErrorCounts(errs){const c={};for(const e of errs)c[e.code]=(c[e.code]||0)+1;return c}
+
+function computeRegisterScore(text){
+  const lower=text.toLowerCase();
+  const words=lower.split(/\s+/);
+  let tot=0,n=0;
+  const consumed=new Set();
+  for(const[ph,sc] of Object.entries(REG_LEX)){
+    if(ph.includes(' ')&&lower.includes(ph)){tot+=sc;n++;ph.split(/\s+/).forEach(w=>consumed.add(w));}
+  }
+  for(const w of words){if(!consumed.has(w)&&REG_LEX[w]!==undefined){tot+=REG_LEX[w];n++;}}
+  return n>0?+(tot/n).toFixed(2):0;
+}
+function getRegisterSignals(text){
+  const lower=text.toLowerCase();
+  const words=lower.split(/\s+/);
+  const hits=[];const seen=new Set();
+  for(const[ph,sc] of Object.entries(REG_LEX)){
+    if(ph.includes(' ')&&lower.includes(ph)&&!seen.has(ph)){seen.add(ph);hits.push({phrase:ph,score:sc});}
+  }
+  for(const w of words){
+    if(REG_LEX[w]!==undefined&&!seen.has(w)){seen.add(w);hits.push({phrase:w,score:REG_LEX[w]});}
+  }
+  return hits.sort((a,b)=>a.score-b.score);
+}
+function computeSystemicErrors(subs){
+  const byCode={};
+  for(const sub of subs){
+    for(const e of (sub.errors||[])){
+      if(!byCode[e.code])byCode[e.code]={cats:new Set(),count:0};
+      byCode[e.code].cats.add(sub.category);byCode[e.code].count++;
+    }
+  }
+  return Object.entries(byCode).filter(([,v])=>v.cats.size>=2)
+    .sort((a,b)=>b[1].count-a[1].count)
+    .map(([code,v])=>({code,categories:[...v.cats],count:v.count}));
+}
+function examReadiness(cat){
+  const subs=loadSubs().filter(s=>s.category===cat&&!s.is_fragment&&!s.is_revision);
+  const recent=subs.slice(-5);
+  if(recent.length<3)return{status:'insufficient',label:'Lite data',avg:null,count:recent.length};
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const dimMeans=dims.map(d=>recent.reduce((a,s)=>a+(s.scores?.[d]||0),0)/recent.length);
+  const avg=dimMeans.reduce((a,v)=>a+v,0)/dimMeans.length;
+  const minDim=Math.min(...dimMeans);
+  // Regression warning: last submission significantly below window avg
+  const lastOverall=recent[recent.length-1]?.scores?.overall;
+  const regression=lastOverall!=null&&(avg-lastOverall)>=0.5;
+  // Positive signals require full 5-submission window
+  if(recent.length>=5&&avg>=4.0&&minDim>=3.5)return{status:'ready',label:'Klar',avg:+avg.toFixed(1),count:recent.length,regression};
+  if(recent.length>=5&&avg>=3.5)return{status:'near',label:'Nær',avg:+avg.toFixed(1),count:recent.length,regression};
+  return{status:'not-ready',label:'Ikke klar',avg:+avg.toFixed(1),count:recent.length,regression};
+}
+function calibrationHtml(overall){
+  if(!overall||overall<1)return'';
+  // At the B2/C1 boundary, show both contrast anchors to isolate presisjonsnivå
+  if(overall>=3.3&&overall<3.9){
+    const b2tak=CALIBRATION_ANCHORS.find(a=>a.score===3.5&&a.level==='B2-tak');
+    const b2fail=CALIBRATION_ANCHORS.find(a=>a.score===3.5&&a.level.startsWith('B2/C1'));
+    return`<div class="sec-hdr">Kalibreringstekster — B2/C1-grennesone <span class="info-ico" title="Begge tekster er vurdert til 3.5 av offisielle HK-dir sensorer. Kontrasten isolerer hva som avgjør C1: presisjonsnivå i ordforråd.">ℹ</span></div>
+    <div style="font-family:var(--fmono);font-size:10px;color:var(--yel);margin-bottom:10px;padding:6px 10px;background:rgba(176,125,16,.08);border-left:2px solid var(--yel);border-radius:0 4px 4px 0">Du er i grennesonen. Begge tekster under scorer 3.5 — men av ulike grunner. Kontrasten viser hva som avgjør C1: presisjonsnivå.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      ${b2tak?`<div class="card-sm">
+        <div style="font-family:var(--fmono);font-size:8px;font-weight:700;color:var(--yel);letter-spacing:.08em;margin-bottom:4px">SCORE 3.5 · B2-TAK — bredt ordforråd, sannsynlig C1</div>
+        <div style="font-size:12px;line-height:1.75;color:var(--txt);font-style:italic">${esc(b2tak.text)}</div>
+      </div>`:''}
+      ${b2fail?`<div class="card-sm">
+        <div style="font-family:var(--fmono);font-size:8px;font-weight:700;color:var(--red);letter-spacing:.08em;margin-bottom:4px">SCORE 3.5 · IKKE BESTÅTT C1 — svakt presisjonsnivå</div>
+        <div style="font-size:12px;line-height:1.75;color:var(--txt);font-style:italic">${esc(b2fail.text)}</div>
+      </div>`:''}
+    </div>`;
+  }
+  const cur=CALIBRATION_ANCHORS.reduce((best,a)=>Math.abs(a.score-overall)<Math.abs(best.score-overall)?a:best);
+  const next=CALIBRATION_ANCHORS.find(a=>a.score>cur.score);
+  return`<div class="sec-hdr">Kalibreringstekster <span class="info-ico" title="Referansetekster som viser typisk skriving på ditt nåværende nivå (${cur.level}) og neste nivå (${next?.level||'C2+'}). Les for å kjenne avstanden.">ℹ</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+    <div class="card-sm">
+      <div style="font-family:var(--fmono);font-size:8px;font-weight:700;color:${cefrColor(cur.level)};letter-spacing:.08em;margin-bottom:6px">NÅVÆRENDE NIVÅ · SCORE ${cur.score} · ${cur.level}</div>
+      <div style="font-size:12px;line-height:1.75;color:var(--txt);font-style:italic">${esc(cur.text)}</div>
+    </div>
+    ${next?`<div class="card-sm">
+      <div style="font-family:var(--fmono);font-size:8px;font-weight:700;color:${cefrColor(next.level)};letter-spacing:.08em;margin-bottom:6px">NESTE NIVÅ · SCORE ${next.score} · ${next.level}</div>
+      <div style="font-size:12px;line-height:1.75;color:var(--txt);font-style:italic">${esc(next.text)}</div>
+    </div>`:''}
+  </div>`;
+}
+function computeLexicalFields(text){
+  const lo=text.toLowerCase(),res={};
+  for(const[field,words] of Object.entries(CLUSTERS)){
+    const found=words.filter(w=>{
+      try{const re=new RegExp('(?<![a-zæøå])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-zæøå])','i');return re.test(lo);}catch{return lo.includes(w);}
+    });
+    if(found.length)res[field]=found;
+  }
+  return res;
+}
+function checkFossilisation(errors,allSubs){
+  const nonFrag=allSubs.filter(s=>!s.is_fragment);
+  // Last 8 submissions only — stale flags decay after the error stops appearing
+  const window=nonFrag.slice(-8);
+  return errors.map(e=>{
+    // Code-level matching: same error code in ≥2 recent subs = fossilised pattern
+    // Quote-hash matching was too narrow (different quote for same mistake never matched)
+    const subsWithCode=window.filter(s=>(s.error_counts||{})[e.code]>0);
+    if(subsWithCode.length>=2)return{...e,fossilised:true,prev_dates:subsWithCode.slice(-3).map(s=>s.date)};
+    return e;
+  });
+}
+function recomputePercentiles(category,subsIn){
+  const subs=subsIn||loadSubs();
+  const q=subs.filter(s=>s.category===category&&!s.is_revision&&!s.is_fragment);
+  if(q.length<5){if(!subsIn)saveSubs(subs);return;}
+  const sorted=[...q].sort((a,b)=>a.scores.overall-b.scores.overall);
+  const updated=subs.map(s=>{
+    if(s.category!==category||s.is_revision||s.is_fragment)return s;
+    const rank=sorted.findIndex(x=>x.id===s.id);
+    return{...s,percentile_rank:Math.round((rank/(sorted.length-1))*100)};
+  });
+  if(!subsIn)saveSubs(updated);else updated.forEach((s,i)=>{subs[i]=s;});
+}
+function updateFocusAreas(category){
+  const subs=loadSubs().filter(s=>s.category===category&&!s.is_fragment&&!s.is_revision);
+  const recent=subs.slice(-10);if(!recent.length)return;
+  const rates={};
+  recent.forEach((s,i)=>{const wc=s.word_count||1;const decay=Math.pow(0.85,recent.length-1-i);for(const[c,n] of Object.entries(s.error_counts||{}))rates[c]=(rates[c]||0)+(n/wc*100)*decay;});
+  const top=Object.entries(rates).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>c);
+  const meta=loadMeta();
+  if(!meta.focus_areas)meta.focus_areas={};
+  meta.focus_areas[category]={top_codes:top,submission_window:10};
+  saveMeta(meta);
+}
+function updateHalfLives(category){
+  const subs=loadSubs().filter(s=>s.category===category&&!s.is_fragment&&!s.is_revision);
+  if(subs.length<3)return;
+  const meta=loadMeta();
+  if(!meta.error_half_lives)meta.error_half_lives={};
+  if(!meta.error_half_lives[category])meta.error_half_lives[category]={};
+  const codes=[...new Set(subs.flatMap(s=>Object.keys(s.error_counts||{})))];
+  for(const code of codes){
+    const apps=subs.filter(s=>(s.error_counts||{})[code]);
+    if(apps.length<3)continue;
+    const r0=(apps[0].error_counts[code]||0)/(apps[0].word_count||1)*100;
+    let hl='no improvement detected';
+    for(let i=2;i<apps.length;i++){
+      const win=apps.slice(i-2,i+1);
+      const mean=win.reduce((a,s)=>(s.error_counts[code]||0)/(s.word_count||1)*100+a,0)/3;
+      if(mean<=r0/2){hl=i+1;break;}
+    }
+    if(subs.slice(-3).every(s=>!(s.error_counts||{})[code]))hl='resolved';
+    meta.error_half_lives[category][code]=hl;
+  }
+  // Resolution rate: codes from first half not seen in last half
+  if(subs.length>=6){
+    const mid=Math.floor(subs.length/2);
+    const firstHalf=subs.slice(0,mid),lastHalf=subs.slice(mid);
+    const firstCodes=new Set(firstHalf.flatMap(s=>Object.keys(s.error_counts||{}).filter(c=>(s.error_counts[c]||0)>0)));
+    const lastCodes=new Set(lastHalf.flatMap(s=>Object.keys(s.error_counts||{}).filter(c=>(s.error_counts[c]||0)>0)));
+    const resolved=[...firstCodes].filter(c=>!lastCodes.has(c)).length;
+    if(!meta.error_resolution)meta.error_resolution={};
+    meta.error_resolution[category]={resolved,total:firstCodes.size,rate:firstCodes.size?+(resolved/firstCodes.size*100).toFixed(0):0};
+  }
+  saveMeta(meta);
+}
+
+function updateErrorLifecycle(){
+  const subs=loadSubs().filter(s=>!s.is_fragment).sort((a,b)=>a.date.localeCompare(b.date));
+  const meta=loadMeta();
+  const lifecycle={};
+  for(const s of subs){
+    for(const [code,cnt] of Object.entries(s.error_counts||{})){
+      if(!cnt)continue;
+      if(!lifecycle[code])lifecycle[code]={first:s.date,last:s.date,total:0,cats:new Set()};
+      lifecycle[code].total+=cnt;
+      lifecycle[code].cats.add(s.category);
+      if(s.date>lifecycle[code].last)lifecycle[code].last=s.date;
+    }
+  }
+  const recent5=new Set(subs.slice(-5).flatMap(s=>Object.keys(s.error_counts||{}).filter(c=>(s.error_counts[c]||0)>0)));
+  meta.error_lifecycle=Object.fromEntries(Object.entries(lifecycle).map(([code,v])=>
+    [code,{first:v.first,last:v.last,total:v.total,cats:[...v.cats],active:recent5.has(code)}]
+  ));
+  saveMeta(meta);
+}
+
+// ══ API ════════════════════════════════════════════════════════════
+async function callClaude(system,messages,model,max_tokens,_retry=0,_label=''){
+  const r=await fetch('/api/messages',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({model,max_tokens,system,messages})});
+  if(!r.ok){
+    const e=await r.json().catch(()=>({error:'HTTP '+r.status}));
+    if((r.status===429||r.status>=500)&&_retry<2){
+      const base=(1+_retry)*2000,jitter=Math.random()*1000;
+      await new Promise(res=>setTimeout(res,base+jitter));
+      return callClaude(system,messages,model,max_tokens,_retry+1,_label);
+    }
+    throw new Error(e.error?.message||e.error||'Request failed');
+  }
+  const d=await r.json();
+  if(d.stop_reason==='max_tokens') console.warn('[callClaude] max_tokens hit',{label:_label,model,max_tokens});
+  if(d.usage&&_label){
+    const p=PRICING[model]||{in:0,out:0};
+    _costLog.push({label:_label,model,in:d.usage.input_tokens,out:d.usage.output_tokens,
+      cost:d.usage.input_tokens*p.in+d.usage.output_tokens*p.out,truncated:d.stop_reason==='max_tokens'});
+    renderCostPanel();
+  }
+  return d.content?.[0]?.text||'';
+}
+function renderCostPanel(){
+  const panel=document.getElementById('cost-panel');if(!panel)return;
+  if(!_costLog.length){panel.classList.remove('show');return;}
+  panel.classList.add('show');
+  const total=_costLog.reduce((s,c)=>s+c.cost,0);
+  document.getElementById('cost-panel-total').textContent='$'+total.toFixed(4);
+  document.getElementById('cost-panel-calls').textContent=_costLog.length+' kall';
+  document.getElementById('cost-panel-rows').innerHTML=_costLog.map(c=>{
+    const mLabel=c.model===S?'Sonnet':c.model===H?'Haiku':c.model.slice(-6);
+    return `<div class="cost-row"><span style="flex:1">${esc(c.label)}</span>`+
+      `<span style="color:var(--mut);font-size:9px">${mLabel}</span>`+
+      `<span style="color:var(--mut);font-size:9px;margin-left:6px">${c.in.toLocaleString()}→${c.out.toLocaleString()}</span>`+
+      (c.truncated?`<span style="color:var(--red);font-size:9px;margin-left:4px" title="max_tokens hit — response cut off">⚠</span>`:'')+
+      `<span style="color:var(--yel);margin-left:8px;min-width:52px;text-align:right">$${c.cost.toFixed(4)}</span></div>`;
+  }).join('')+`<div class="cost-row" style="border-top:1px solid var(--bdr);padding-top:5px;margin-top:3px">`+
+    `<span style="flex:1;font-weight:700">Totalt</span>`+
+    `<span style="color:var(--yel);font-weight:700">$${total.toFixed(4)}</span></div>`;
+}
+function toggleCostPanel(){
+  const panel=document.getElementById('cost-panel');if(!panel)return;
+  panel.classList.toggle('expanded');
+  const ch=document.getElementById('cost-chevron');
+  if(ch)ch.textContent=panel.classList.contains('expanded')?'▲':'▼';
+}
+function parseJSON(text){
+  // Try fenced code block first
+  const fence=text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if(fence)try{return JSON.parse(fence[1]);}catch{}
+  // Try direct parse if the whole response looks like JSON
+  const trimmed=text.trim();
+  if(trimmed.startsWith('{'))try{return JSON.parse(trimmed);}catch{}
+  // String-aware brace walker (ignores { } inside quoted strings)
+  const start=text.indexOf('{');
+  if(start===-1)throw new Error('No JSON in response');
+  let depth=0,inStr=false,esc=false;
+  for(let i=start;i<text.length;i++){
+    const c=text[i];
+    if(esc){esc=false;continue;}
+    if(c==='\\'&&inStr){esc=true;continue;}
+    if(c==='"'){inStr=!inStr;continue;}
+    if(inStr)continue;
+    if(c==='{')depth++;
+    else if(c==='}'){depth--;if(depth===0)return JSON.parse(text.slice(start,i+1));}
+  }
+  console.error('[parseJSON] failed. Length:',text.length,'Last 120:',text.slice(-120));
+  const tail=text.slice(-60).replace(/\n/g,' ');
+  throw new Error(`Unbalanced JSON in response (${text.length} chars, ends: "…${tail}")`);
+}
+
+// ══ PROMPTS ════════════════════════════════════════════════════════
+function buildAnalyseSys(category,focusAreas,prevNotes,recentVocab){
+  const cLabel=CATS.find(c=>c.id===category)?.label||category;
+  const kronikk=category==='kronikk', literary=category==='literary_response', casual=category==='casual_text';
+  return `You are a certified norskprøven examiner applying inter-rater calibration standards. Score the Norwegian text strictly against what is demonstrated in the text. Do not adjust scores for the learner's stated level, goals, or prior performance. Category: ${cLabel}.
+
+## Scoring Scale (1–6)
+Score what is consistently present. A score of 4 (C1) requires C1-level features to characterise the majority of the text — isolated instances among B2-level writing score 3.5 at most. Use .5 scores when a text straddles two levels. Default toward the lower score when uncertain.
+
+norskprøven aggregation rule: the overall result is computed client-side as the MIN of all dimension scores. Score each dimension independently against its own rubric — do not soften or inflate a dimension score to influence the floor. The user needs accurate per-dimension scores to diagnose specific weaknesses.
+
+1 — A1/A2: Communication largely fails. Severe errors throughout. Minimal intelligibility.
+2 — B1: Intelligible but limited. High-frequency vocabulary only. Basic structures. Task fulfilled at surface level. Repetitive patterning.
+2.5 — B1/B2 boundary: B1 features dominate throughout; B2 features emerging but not yet consistently demonstrated. Communication is generally clear but range is limited. Do not award 3 unless B2 features are consistent, not occasional.
+3 — B2: Clear and generally adequate. Some range in vocabulary and structures. Errors present but communication succeeds. Coherent overall. Register mostly appropriate.
+3.5 — B2/C1 boundary: Consistently solid B2 throughout; some C1 features present but not characterising the majority of the text. MOST COMMON INFLATION POINT: texts with clear structure and argumentation but imprecise vocabulary belong here, not at 4. The decisive test: does the vocabulary read as natural and precise Norwegian, or do word choices feel approximate, generic, or translated from English? Award 4 only if presisjonsnivå is demonstrated consistently across the whole text.
+4 — C1: Well-structured, developed, confident. Vocabulary precision (presisjonsnivå) is the primary signal — word choices feel natural and accurate throughout, not approximate. Complexity and variation are as important as correctness (official HK-dir principle). Errors occasional and non-impeding.
+5 — C2: Not a validated norskprøven outcome; use only for genuinely exceptional writing that clearly surpasses consistent C1 across all dimensions.
+6 — C2+: Exceptional. Near-native or beyond. Virtually flawless.
+
+## Per-Dimension Level Descriptors
+(Source: official norskprøven vurderingsskjema, Kompetanse Norge / HK-dir)
+
+**innhold** — Task fulfillment and content development${kronikk?' (requires hook, thesis, sustained development, close — score 4 demands all four)':literary?' (requires direct engagement with source text elements, not summary — score 4 demands specific textual reference and interpretive development)':''}
+2 (B1): Skriver ganske tydelig om det gitte emnet. Får fram synspunkter og begrunner disse. Begrunnelsen kan være uklar eller mangelfull.
+3 (B2): Skriver tydelig og saklig om det gitte emnet. Får klart fram synspunkter og argumenterer for disse. Argumentasjonen kan være noe uklar enkelte steder.
+4 (C1): Kandidaten argumenterer for sine synspunkt på en saklig og tydelig måte.
+
+**tekstoppbygging** — Structure, cohesion, paragraphing
+2 (B1): Skriver tekster der sammenhengen stort sett er grei å følge. Bruker en del ulike bindeledd for å skape sammenheng i tekstene.
+3 (B2): Skriver tekster der sammenhengen i all hovedsak er lett å følge. Bruker en rekke ulike bindeledd og andre tekstbindende virkemidler. Tekstene har stort sett klar struktur og fremdrift.
+4 (C1): Teksten er godt strukturert med god sammenheng og fremdrift.
+
+**mangfold** — Vocabulary range, precision, collocations, idiomaticity
+2 (B1): Har et ganske bredt ordforråd. Mestrer godt et enkelt repertoar av ord og uttrykksmåter knyttet til kjente emner. Kan gjøre ordvalg som fører til misforståelser, særlig når emnet er ukjent eller abstrakt.
+3 (B2): Mestrer godt et bredt ordforråd. Kan variere formuleringene, og velger i all hovedsak ord som passer i sammenhengen. Feil forekommer uten at det fører til misforståelser.
+4 (C1): Kandidaten viser variert og nyansert språkbruk. Kandidaten formulerer seg korrekt og presist og bruker ord og uttrykk som fungerer godt i sammenhengen. Glipp kan forekomme.
+
+**grammatikk** — Correctness, morphology, orthography
+2 (B1): Har et ganske godt grep om grunnleggende grammatiske strukturer. Viser noen eksempler på komplekse setninger. Gjør en del feil, og kan også gjøre noen feil som fører til misforståelser, særlig i komplekse strukturer. Har et ganske godt grep om rettskriving, men det vil være en del feil.
+3 (B2): Har et godt grep om grunnleggende grammatiske strukturer. Viser variasjon i setningsstruktur, og bruker komplekse setninger på en stort sett vellykket måte. Feil forekommer uten at det fører til misforståelser. Har et godt grep om rettskriving og tegnsetting, selv om det vil være noen feil.
+4 (C1): Kandidaten har et bredt repertoar av grammatiske strukturer. Kandidaten har god kontroll på grammatikken. Mestrer norsk rettskriving og tegnsetting. Glipp forekommer.
+Norwegian-specific signal: subordinate clause word order (negation/adverbials before finite verb: "fordi han ikke kom") handled consistently is a reliable C1 marker.
+
+**register** — Stilnivå og konsistens${kronikk?' — journalistisk register: formelt men tilgjengelig, passende for norsk avislesere; score 4 krever gjennomgående journalistisk holdning, ikke bare sporadisk korrekt phrasing':literary?' — analytisk register: formelt men ikke stivt; personlig stemme tillatt; score 4 krever konsistent analytisk distanse med spesifikke teksthenvisninger':casual?' — uformelt register ER målet; score 4 krever at teksten oppleves naturlig for en norsk jevnaldrende, ikke som oversatt engelsk':' — register bør samsvare med sjangerkravene'}
+2 (B1): Har ikke alltid tilpasset språket til situasjonen. Teksten kan virke umotivert formell eller uformell.
+3 (B2): Har i all hovedsak tilpasset språket til situasjonen, men det er noen avvik. Noen blandinger av formelt og uformelt.
+4 (C1): Har tilpasset språket til situasjonen på en god måte.
+
+## Calibration Anchors
+Official HK-dir example texts rated by certified norskprøven sensors. Use as reference benchmarks.
+
+${CALIBRATION_ANCHORS.map(a=>`Score ${a.score} (${a.level}): "${a.text}"${a.note?'\nSensor note: '+a.note:''}`).join('\n\n')}
+
+## Critical Scoring Principles
+- Score what is present. Absence of errors in structures the writer never attempted is not evidence of mastery — it is avoidance.
+- Official HK-dir principle (Forklaring til kriteriene 2023): Kompleksitet og variasjon er like viktig som korrekthet. A writer who stays safely in simple, error-free sentences must not score higher than one who attempts complex structures with occasional errors.
+- C1 (score 4) requires consistent demonstration across the whole text, not isolated flashes. A text that achieves C1 in places but defaults to B2 elsewhere scores 3.5.
+- Vocabulary precision (presisjonsnivå) is the primary C1 differentiator and the most common reason texts fail C1. Strong argumentation and structure cannot compensate for consistently imprecise vocabulary — see calibration anchor Score 3.5 (officially rated Ikke bestått despite clear argumentation and fremdrift). Ask: do the word choices feel natural and precise, or approximate and translated?
+- Norwegian-specific signals: V2 word order errors are a reliable grammatikk marker. Subordinate clause structure — negation and sentence adverbials before the finite verb ("fordi han ikke kom", "selv om det var vanskelig") — handled consistently signals C1 grammatikk. Collocations and idioms that read as natural rather than translated signal C1+ mangfold.
+- Do not inflate scores to be encouraging. An accurate B2 score with specific actionable feedback is more useful than a flattering C1. When uncertain between two scores, take the lower.
+
+## Error Taxonomy (20 codes, max 12, prioritise by learning impact)
+Grammar: V2, SUBJ, AGR, TENSE, MODAL, SUBCLAUSE, VALENCY, INFLECT, DERIVATION, ORTH
+Vocabulary: PREP, COLLOCATE, FALSE, VAGUE, REG
+Discourse: COHESION, CONNECTOR, REDUNDANT, STRUCT, REFL
+REFL: Inappropriate self-reference — excessive I-framing, personal anecdote intrusion, or colloquial first-person framing in formal/argumentative genres (kronikk, written_argument, formal_letter). Do NOT flag REFL in fiction or casual_text where personal voice is appropriate.
+Tiebreaker: prefer more specific code (COLLOCATE>VAGUE, PREP>COLLOCATE, SUBCLAUSE>V2)
+Code-switching: English words inserted into Norwegian = REG unless proper nouns, brand names, or technical terms with no standard Norwegian equivalent
+
+## Strengths (max 3; only award with direct textual evidence — quote the passage)
+V2-OK, SUBCLAUSE-OK, MODAL-OK, COLLOCATE-OK, REG-OK, MANGFOLD-OK, COHESION-OK, STRUCT-OK
+
+${focusAreas?.top_codes?.length?`## Focus Areas\n${focusAreas.top_codes.join(', ')}\nFlag whether these appear and show improvement or persistence.\n`:''}
+${prevNotes?`## Previous Priority Notes\n${prevNotes}\nComment explicitly on whether these were addressed in this submission.\n`:''}
+${recentVocab?`## Recent Vocab (return vocab_observations for any item found deployed or misused)\n${recentVocab}\n`:''}
+
+## CEFR Analysis
+Scale: 2=B1, 3=B2, 4=C1. Half-scores map to the lower level (3.5=B2). Score 5 is reserved for writing clearly beyond consistent C1; norskprøven does not validate C2 as an exam outcome. Ensure cefr_analysis levels are consistent with the numeric scores you assign.
+B2→C1 gap typically requires: increased consistency (not just range), reliable subordinate clause control, collocations that feel native rather than approximate, register maintained under argumentative pressure without lapses.
+
+Return ONLY JSON:
+{"scores":{"innhold":N,"tekstoppbygging":N,"mangfold":N,"grammatikk":N,"register":N},"errors":[{"code":"V2","quote":"exact text from submission","explanation":"...","suggestion":"..."}],"strengths":[{"code":"SUBCLAUSE-OK","quote":"exact text from submission","explanation":"..."}],"vocab_observations":[{"item":"word","quote":"...","status":"deployed","note":"..."}],"improvement_notes":"2–3 sentences: specific priorities grounded in this text, not generic advice","complexity":{"mean_sentence_length":N,"subordinate_clause_rate":N,"passive_rate":N,"nominalisation_rate":N},"cefr_analysis":{"overall_level":"B2","dimension_levels":{"innhold":"B2","tekstoppbygging":"B2","mangfold":"B2","grammatikk":"B2","register":"C1"},"can_do":"One sentence on what is demonstrably produced at this level","gap_to_b2":"One sentence on what is missing for B2 on any sub-B2 dimensions (omit if all are B2 or above)","gap_to_c1":"One sentence per dimension below C1 on what specifically is missing","norskproven_note":"What a norskprøven examiner would need to see to award C1 overall"}}`;
+}
+const EXAMINER_SYS=`You are a second norskprøven examiner providing an independent calibration score. You have not seen any other analysis of this text. Your job is to act as a counterweight to over-generous marking: assume the primary analysis has been too generous, and look for evidence that would justify a lower score. If any dimension can be read as B2, treat it as B2. Award C1 (score 4) only when the evidence is unmistakable and consistent across the whole text.
+
+Award credit only for competence explicitly demonstrated. Do not infer from what is absent. When uncertain between two scores, take the lower. The overall result is floored by the weakest dimension — score conservatively on any dimension where evidence is thin.
+
+Scale: 2=B1 (limited, repetitive, surface-level), 2.5=B1/B2 boundary, 3=B2 (adequate range but inconsistent, errors present), 3.5=B2/C1 boundary (solid B2 but vocabulary precision insufficient for C1 — this is the most common over-award), 4=C1 (confident and consistent range; vocabulary precision is the primary signal, not just low error count; complexity and variation matter as much as correctness). Score 5 only for writing that clearly surpasses consistent C1 across all dimensions.
+
+Return only JSON: {"innhold":N,"tekstoppbygging":N,"mangfold":N,"grammatikk":N,"register":N}`;
+const SHADOW_SYS=`Silently correct every error in the Norwegian text. Make no other changes — do not improve style or vocabulary. Return only the corrected text.`;
+const GHOST_SYS=`Rewrite the following Norwegian text at a confident, precise C1 level. Keep content and structure identical. Target C1-level vocabulary precision (presisjonsnivå): replace approximate or generic word choices with natural, accurate Norwegian alternatives. Improve syntactic variation, idiomatic register, and discourse coherence. This is a C1 style model — preserve the learner's voice, do not produce near-native or C2 rewriting. Return only the rewritten text.`;
+function buildDrillSys(code,fossilised){
+  const n=fossilised?5:3;
+  return `Norwegian drill generator for C1 learner. Code: ${code} — ${ERRORS[code]?.label||code}. Generate ${n} targeted exercises. Use the learner's actual error quote and explanation from the user message to target the specific manifestation, not just the abstract category. Grammar → fill-in-blank or rewrite; Vocabulary → 3 alternatives; Discourse → rewrite passage. Return JSON: {"exercises":[{"prompt":"...","answer":"...","explanation":"..."}]}`;
+}
+function buildTaskSys(category,codes){
+  return `Generate one Norwegian writing task for a C1 learner. Category: ${CATS.find(c=>c.id===category)?.label||category}. Practice opportunities for: ${codes.join(', ')}. Return 2–4 sentences in English.`;
+}
+const LETTER_SYS=`Write a teacher's letter (English, 3–4 paragraphs, warm and direct) to a Norwegian C1 learner. Address: what has improved, what error patterns persist, 1–2 specific priorities. Base on statistics provided. Write as a knowledgeable teacher, not a data report.`;
+const PROFILE_SYS=`Write a concise English paragraph portrait of this Norwegian C1 learner's writing identity: characteristic errors, register tendency, structural complexity, strengths. Not a list.`;
+const TRANSFP_SYS=`You are a Norwegian SLA specialist identifying L1 English transfer patterns in a learner's Norwegian writing. Analyze the provided texts and identify systematic patterns that are likely caused by L1 English influence — not random errors, but recurring structural tendencies. Look for: word-for-word translations of English idioms/phrases, English-influenced word order (especially V2 violations and SVO-preference), false cognates used as if they had English meaning, English collocations translated literally, prepositional choices modeled on English, under-use of Norwegian-specific constructions (e.g. det-extraposition, modal combinations, reflexive forms), register bleed from English casualness. Report only patterns that appear in multiple texts — not one-off errors. Return JSON: {"patterns":[{"pattern":"name","description":"what you observe","examples":["exact quote 1","exact quote 2"],"norwegian_target":"what the natural Norwegian construction should look like","confidence":"high|medium","frequency":"how often per text approximately"}],"summary":"1–2 sentences on the dominant L1 transfer profile for this learner"}`;
+function buildConverSys(sub){
+  return `You are helping a Norwegian C1 learner review their writing. Answer concisely and specifically. Submission (${sub.category}, ${sub.date}): ${(sub.text||'').slice(0,1500)}. Errors: ${(sub.errors||[]).map(e=>`[${e.code}] "${e.quote}" → ${e.suggestion}`).join('; ')}`;
+}
+
+// ══ TIMER ══════════════════════════════════════════════════════════
+let _tStart=null,_tRunning=false;
+function timerStart(){if(!_tRunning){_tStart=Date.now();_tRunning=true;}}
+function timerStop(){if(!_tRunning)return null;_tRunning=false;return Math.round((Date.now()-_tStart)/1000);}
+
+// ══ SUBMIT LOGIC ══════════════════════════════════════════════════
+async function doAnalyse(){
+  const text=document.getElementById('sm-text')?.value?.trim();
+  const category=document.getElementById('sm-cat')?.value;
+  const title=document.getElementById('sm-title')?.value?.trim()||null;
+  const prompt=document.getElementById('sm-prompt')?.value?.trim()||null;
+  const sourceText=document.getElementById('sm-source')?.value?.trim()||null;
+  const isFragment=document.getElementById('sm-fragment')?.checked||false;
+  const dateOverride=document.getElementById('sm-date')?.value||null;
+  if(!text){showMsg('err-submit','Skriv inn tekst først.');return;}
+  clearMsg('err-submit');
+  const t0=timerStop();
+  const wc=countWords(text);
+  const meta=loadMeta();
+  const focusAreas=meta.focus_areas?.[category]||{};
+  const allSubs=loadSubs();
+  const prevNotes=(allSubs.filter(s=>s.category===category&&!s.is_fragment).slice(-1)[0]?.improvement_notes||'').slice(0,500);
+  const recentVocab=meta.recent_vocab||'';
+  renderCostPanel();
+  setSubmitLoad(true);
+  try{
+    const userContent=prompt?`Task: ${prompt}\n\n${sourceText?`Source text:\n${sourceText}\n\n`:''}${text}`:text;
+    const[aRes,eRes,sRes]=await Promise.allSettled([
+      callClaude(buildAnalyseSys(category,focusAreas,prevNotes,recentVocab),[{role:'user',content:userContent}],S,5000,0,'Analyse'),
+      callClaude(EXAMINER_SYS,[{role:'user',content:text}],S,800,0,'Eksaminatorscore'),
+      callClaude(SHADOW_SYS,[{role:'user',content:text}],H,1000,0,'Skyggedraft'),
+    ]);
+    if(aRes.status==='rejected')throw new Error('Analyse feilet: '+aRes.reason?.message);
+    if(_costLog.filter(c=>c.label==='Analyse').at(-1)?.truncated)throw new Error('Analyse-svaret ble avskåret (max_tokens). Prøv å forkorte teksten eller ta kontakt med vedlikeholder.');
+    const analysis=parseJSON(aRes.value);
+    const examScores=eRes.status==='fulfilled'?parseJSON(eRes.value):null;
+    const shadow=sRes.status==='fulfilled'?sRes.value:null;
+    const rawErrors=analysis.errors||[];
+    const errors=rawErrors
+      .filter(e=>{if(!VALID_CODES.has(e.code)){console.warn('Unknown code:',e.code);return false;}return true;})
+      .slice(0,12)
+      .map(e=>({...e,quote_hash:hashStr((e.quote||'').toLowerCase().replace(/[^\wæøå]/g,'')),drilled:false}));
+    const strengths=(analysis.strengths||[]).filter(s=>STR_CODES.has(s.code)).slice(0,6);
+    const sub={
+      id:uid(),date:dateOverride||today(),category,title,prompt,text,source_text:sourceText,
+      word_count:wc,time_on_task:t0,words_per_minute:t0?+(wc/(t0/60)).toFixed(1):null,
+      is_revision:false,is_fragment:isFragment,parent_id:null,
+      scores:{...analysis.scores,overall:computeOverall(analysis.scores)},
+      examiner_scores:examScores?{...examScores,overall:computeOverall(examScores)}:null,
+      percentile_rank:null,
+      errors:checkFossilisation(errors,allSubs),
+      error_counts:computeErrorCounts(errors),
+      errors_per_100_words:+((rawErrors.filter(e=>VALID_CODES.has(e.code)).length/wc)*100).toFixed(2),
+      strengths,vocab_observations:analysis.vocab_observations||[],
+      improvement_notes:analysis.improvement_notes||'',
+      shadow_draft:shadow,complexity:analysis.complexity||{},
+      cefr_analysis:analysis.cefr_analysis||null,
+      register_score:computeRegisterScore(text),
+      lexical_fields_used:computeLexicalFields(text),
+    };
+    saveSubs([...allSubs,sub]);
+    recomputePercentiles(category);
+    updateFocusAreas(category);
+    updateHalfLives(category);
+    updateErrorLifecycle();
+    localStorage.removeItem(LS_DRAFT);
+    if(sub.vocab_observations.length){
+      fetch('/api/shared-vocab',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({observations:sub.vocab_observations.map(v=>({...v,date:sub.date,category}))})}).catch(e=>console.warn('shared-vocab POST failed:',e));
+    }
+    go('detail',{id:sub.id});
+  }catch(err){showMsg('err-submit','Analyse mislyktes: '+err.message);}
+  finally{setSubmitLoad(false);}
+}
+function setSubmitLoad(on){
+  const btn=document.getElementById('submit-btn');
+  const ld=document.getElementById('submit-loading');
+  if(btn)btn.disabled=on;
+  if(ld)ld.classList.toggle('show',on);
+}
+
+// ══ DRILL ══════════════════════════════════════════════════════════
+function drillDone(code){
+  const meta=loadMeta();
+  if(!meta.drill_history)meta.drill_history={};
+  const h=meta.drill_history[code]||{sessions:[],interval:1};
+  const interval=Math.min((h.interval||1)*2,30);
+  const nextDate=new Date(today());nextDate.setDate(nextDate.getDate()+interval);
+  const next_due=nextDate.toISOString().slice(0,10);
+  h.sessions=[...((h.sessions||[]).slice(-9)),{date:today()}];
+  h.interval=interval;h.next_due=next_due;
+  meta.drill_history[code]=h;saveMeta(meta);
+}
+function getDueDrills(){
+  const meta=loadMeta();
+  if(!meta.drill_history)return[];
+  const t=today();
+  return Object.entries(meta.drill_history)
+    .filter(([,h])=>!h.next_due||h.next_due<=t)
+    .map(([code])=>code);
+}
+async function openDrill(errorJson){
+  const e=typeof errorJson==='string'?JSON.parse(errorJson):errorJson;
+  const subId=e._subId;
+  const panel=document.getElementById('drill-panel');
+  if(!panel)return;
+  panel.style.display='block';
+  panel.innerHTML=`<div class="sec-hdr">Drill — ${e.code}</div><div class="loading show">Genererer øvelser…</div>`;
+  try{
+    const raw=await callClaude(buildDrillSys(e.code,e.fossilised),[{role:'user',content:`[${e.code}] "${e.quote||''}" — ${e.explanation||''}`}],H,600,0,'Drill');
+    const d=parseJSON(raw);
+    panel.innerHTML=`<div class="sec-hdr">Drill — ${e.code} <button class="btn sm" style="float:right" onclick="this.closest('#drill-panel').style.display='none'">✕</button></div>`+
+      (d.exercises||[]).map((ex,i)=>`<div class="card-sm" style="margin-bottom:8px">
+        <div style="margin-bottom:6px">${i+1}. ${esc(ex.prompt)}</div>
+        <details><summary style="font-family:var(--fmono);font-size:10px;color:var(--acc);cursor:pointer">Vis svar</summary>
+          <div style="margin-top:6px"><strong>${esc(ex.answer)}</strong><div class="dim" style="font-size:12px;margin-top:3px">${esc(ex.explanation||'')}</div></div>
+        </details></div>`).join('')+
+      `<button class="btn sm acc" style="margin-top:10px" onclick="drillDone('${e.code}');this.textContent='✓ Lagret';this.disabled=true">Markér som gjort</button>`;
+    if(subId&&e.code){
+      const subs=loadSubs();
+      const sub=subs.find(s=>s.id===subId);
+      if(sub){
+        const err=sub.errors?.find(er=>er.code===e.code&&er.quote===e.quote);
+        if(err){err.drilled=true;saveSubs(subs);}
+      }
+    }
+  }catch(err){panel.innerHTML=`<div class="err-msg show">Drill feilet: ${err.message}</div>`;}
+}
+async function drillCode(code){return openDrill({code,quote:'',explanation:'',fossilised:false});}
+
+// ══ CONVERSE ══════════════════════════════════════════════════════
+let _convHist=[],_convTurns=0;
+function openConverse(){
+  _convHist=[];_convTurns=0;
+  const panel=document.getElementById('converse-panel');
+  if(panel){panel.style.display='block';document.getElementById('converse-msgs').innerHTML='';}
+  document.getElementById('converse-input')?.focus();
+}
+async function sendConverse(id){
+  if(_convTurns>=8)return;
+  const inp=document.getElementById('converse-input');
+  const msg=inp?.value?.trim();if(!msg)return;
+  inp.value='';
+  const sub=loadSubs().find(s=>s.id===id);if(!sub)return;
+  _convHist.push({role:'user',content:msg});
+  const box=document.getElementById('converse-msgs');
+  box.innerHTML+=`<div class="convo-bubble user">${esc(msg)}</div>`;
+  box.scrollTop=box.scrollHeight;
+  try{
+    const raw=await callClaude(buildConverSys(sub),_convHist,H,400,0,'Samtale');
+    _convHist.push({role:'assistant',content:raw});_convTurns++;
+    box.innerHTML+=`<div class="convo-bubble asst">${esc(raw)}</div>`;
+    box.scrollTop=box.scrollHeight;
+    const tc=document.getElementById('conv-turns');
+    if(tc)tc.textContent=`${_convTurns}/8`;
+  }catch(err){box.innerHTML+=`<div class="err-msg show">Feil: ${err.message}</div>`;}
+}
+
+// ══ ROUTER ════════════════════════════════════════════════════════
+let _charts={};
+function destroyCharts(){for(const c of Object.values(_charts))c.destroy();_charts={};document.getElementById('err-chart-modal')?.remove();}
+function mkChart(id,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  const c=new Chart(el,cfg);_charts[id]=c;return c;
+}
+const _cefrPlugin={
+  id:'cefrPlugin',
+  beforeDraw(chart){
+    if(!cefrMode)return;
+    const{ctx,chartArea,scales}=chart;
+    if(!chartArea)return;
+    ctx.save();
+    if(chart.config.type==='scatter'&&scales.x&&scales.y){
+      const x4=scales.x.getPixelForValue(4),y4=scales.y.getPixelForValue(4);
+      const x5=scales.x.getPixelForValue(5),y5=scales.y.getPixelForValue(5);
+      ctx.fillStyle='rgba(46,155,98,0.10)';
+      ctx.fillRect(x4,chartArea.top,chartArea.right-x4,y4-chartArea.top);
+      ctx.fillStyle='rgba(46,111,176,0.07)';
+      ctx.fillRect(x5,chartArea.top,chartArea.right-x5,y5-chartArea.top);
+      ctx.font='bold 9px monospace';
+      ctx.fillStyle='rgba(46,155,98,0.65)';ctx.fillText('C1',x4+5,chartArea.top+13);
+      ctx.fillStyle='rgba(46,111,176,0.50)';ctx.fillText('C2*',x5+5,chartArea.top+13);
+    } else if(scales.y){
+      const bands=[
+        {min:1,max:2,color:'rgba(180,180,180,0.07)',label:'A2'},
+        {min:2,max:3,color:'rgba(255,200,80,0.09)',label:'B1'},
+        {min:3,max:4,color:'rgba(255,140,0,0.09)',label:'B2'},
+        {min:4,max:5,color:'rgba(46,155,98,0.10)',label:'C1'},
+        {min:5,max:6,color:'rgba(46,111,176,0.07)',label:'C2*'},
+      ];
+      ctx.textAlign='right';ctx.font='bold 8px monospace';
+      for(const b of bands){
+        const yTop=scales.y.getPixelForValue(b.max),yBot=scales.y.getPixelForValue(b.min);
+        if(yTop>=yBot)continue;
+        ctx.fillStyle=b.color;
+        ctx.fillRect(chartArea.left,yTop,chartArea.width,yBot-yTop);
+        ctx.fillStyle='rgba(100,120,100,0.55)';
+        ctx.fillText(b.label,chartArea.right-3,(yTop+yBot)/2+3);
+      }
+      ctx.textAlign='left';
+    }
+    ctx.restore();
+  }
+};
+Chart.register(_cefrPlugin);
+function toggleCefr(){cefrMode=!cefrMode;destroyCharts();RENDERERS[_currentPage]?.(window._params||{});}
+function toggleErrFilter(){_statsErrFilter=!_statsErrFilter;destroyCharts();RENDERERS.stats?.();}
+function toggleStatsCat(id){_statsCatFilter=_statsCatFilter===id?null:id;destroyCharts();RENDERERS.stats?.();}
+function toggleD5Last5(){_d5Last5=!_d5Last5;destroyCharts();RENDERERS.dashboard?.();}
+function toggleD5Cat(id){_d5CatFilter=_d5CatFilter===id?null:id;destroyCharts();RENDERERS.dashboard?.();}
+function toggleD7Win(n){_d7Win=_d7Win===n?null:n;destroyCharts();RENDERERS.dashboard?.();}
+function toggleD7Cat(id){_d7CatFilter=_d7CatFilter===id?null:id;destroyCharts();RENDERERS.dashboard?.();}
+function openErrChart(initialCode){
+  document.getElementById('err-chart-modal')?.remove();
+  const primary=loadSubs().filter(s=>!s.is_fragment&&!s.is_revision);
+  const sorted=(_statsCatFilter?primary.filter(s=>s.category===_statsCatFilter):primary)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  if(sorted.length<2)return;
+  const labels=sorted.map(s=>s.date.slice(5));
+  const allCodes=[...new Set(sorted.flatMap(s=>(s.errors||[]).map(e=>e.code)))].sort();
+  const palette=['#2e9b62','#2e6fb0','#c8850a','#9a3d9a','#c0392b','#16a085','#d35400','#8e44ad','#2980b9','#27ae60','#e74c3c','#f39c12','#1abc9c','#e91e63','#607d8b','#795548','#ff5722','#009688','#673ab7','#3f51b5'];
+  const codeColor=code=>palette[allCodes.indexOf(code)%palette.length];
+  const datasets=allCodes.map(code=>({
+    label:code,
+    data:sorted.map(s=>{const cnt=(s.errors||[]).filter(e=>e.code===code).length;return+(cnt/Math.max(s.word_count||200,1)*100).toFixed(2);}),
+    borderColor:codeColor(code),backgroundColor:'transparent',
+    tension:.3,pointRadius:2,borderWidth:1.5,
+    hidden:code!==initialCode,
+  }));
+  const legendHtml=allCodes.map(code=>`<span id="ecl-${code}" onclick="toggleErrChartLine('${code}')" style="font-family:var(--fmono);font-size:9px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;border:1px solid ${code===initialCode?codeColor(code):'var(--bdr)'};cursor:pointer;user-select:none;opacity:${code===initialCode?'1':'0.35'};transition:opacity .15s"><span style="width:12px;height:2px;background:${codeColor(code)};display:inline-block;border-radius:1px"></span>${code}</span>`).join('');
+  const modal=document.createElement('div');
+  modal.id='err-chart-modal';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px';
+  modal.innerHTML=`<div style="background:var(--bg);border:1px solid var(--bdr);border-radius:8px;width:100%;max-width:900px;max-height:90vh;overflow:auto;padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <span style="font-family:var(--fmono);font-size:13px;font-weight:700;letter-spacing:.04em">Feilanalyse — fullskala</span>
+      <button onclick="document.getElementById('err-chart-modal')?.remove()" style="font-family:var(--fmono);font-size:14px;padding:2px 10px;border:1px solid var(--bdr);border-radius:6px;background:transparent;color:var(--txt);cursor:pointer">×</button>
+    </div>
+    <div style="height:320px;margin-bottom:16px"><canvas id="ch-err-full"></canvas></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${legendHtml}</div>
+  </div>`;
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+  document.body.appendChild(modal);
+  const ch=new Chart(document.getElementById('ch-err-full'),{type:'line',data:{labels,datasets},
+    options:{...CO,plugins:{...CO.plugins,legend:{display:false},tooltip:{...TT,mode:'index',intersect:false,
+      filter:item=>item.raw>0,
+      callbacks:{
+        title:items=>{const s=sorted[items[0]?.dataIndex];return s?`${s.date} · ${CATS.find(c=>c.id===s.category)?.label||s.category}`:'';},
+        label:item=>`${item.dataset.label}: ${item.raw.toFixed(2)}/100 ord`,
+      }}},
+    scales:{...CO.scales,y:{...CO.scales.y,
+      title:{display:true,text:'Feil per 100 ord',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}
+  });
+  _charts['ch-err-full']=ch;
+}
+function toggleErrRow(code){
+  const detail=document.getElementById(`err-detail-${code}`);
+  const toggle=document.getElementById(`err-toggle-${code}`);
+  if(!detail)return;
+  const open=detail.style.display!=='none';
+  detail.style.display=open?'none':'table-row';
+  if(toggle)toggle.textContent=open?'▶':'▼';
+}
+function toggleErrChartLine(code){
+  const ch=_charts['ch-err-full'];if(!ch)return;
+  const idx=ch.data.datasets.findIndex(d=>d.label===code);if(idx<0)return;
+  const meta=ch.getDatasetMeta(idx);
+  meta.hidden=!meta.hidden;ch.update();
+  const el=document.getElementById(`ecl-${code}`);
+  if(el)el.style.opacity=meta.hidden?'0.35':'1';
+}
+
+function go(page,params={}){
+  destroyCharts();
+  _selSubs.clear();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const pg=document.getElementById('pg-'+page);if(!pg)return;
+  _currentPage=page;
+  pg.classList.add('active');
+  const nb=document.querySelector(`.nav-btn[onclick="go('${page}')"]`);
+  if(nb)nb.classList.add('active');
+  window._params=params;
+  RENDERERS[page]?.(params);
+}
+function showMsg(id,msg){const el=document.getElementById(id);if(el){el.textContent=msg;el.classList.add('show');}}
+function clearMsg(id){const el=document.getElementById(id);if(el)el.classList.remove('show');}
+
+// ══ CHART DEFAULTS ════════════════════════════════════════════════
+const CO={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#7a8e6e',font:{family:"'IBM Plex Mono',monospace",size:10}}}},
+  scales:{
+    x:{grid:{color:'rgba(216,226,202,.8)'},ticks:{color:'#7a8e6e',font:{size:10}}},
+    y:{grid:{color:'rgba(216,226,202,.8)'},ticks:{color:'#7a8e6e',font:{size:10}}},
+  }
+};
+const TT={
+  backgroundColor:'rgba(255,255,255,0.97)',titleColor:'#1c2a16',bodyColor:'#4a6040',
+  borderColor:'#d8e2ca',borderWidth:1,
+  titleFont:{family:"'IBM Plex Mono',monospace",size:10,weight:'bold'},
+  bodyFont:{family:"'IBM Plex Mono',monospace",size:10},
+  padding:11,boxWidth:7,boxHeight:7,
+};
+function scoreToLevel(s){
+  if(s===null||s===undefined||isNaN(s))return'—';
+  if(s>=5)return'C2';if(s>=4)return'C1';if(s>=3)return'B2';if(s>=2)return'B1';return'A2';
+}
+
+// ══ UI HELPERS ════════════════════════════════════════════════════
+function scoreBoxHtml(lbl,val,sub,title){
+  const v=typeof val==='number'?val:0;
+  const cl=v>=4?'':v>=3?'mid':'low';
+  return `<div class="score-box"${title?` title="${title}"`:''}><span class="lbl">${lbl}</span><span class="val ${cl}">${typeof val==='number'?val.toFixed(1):val}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`;
+}
+function annotateText(text,errors){
+  let r=esc(text);
+  const sorted=[...errors].sort((a,b)=>(b.quote||'').length-(a.quote||'').length);
+  const used=new Set();
+  for(const e of sorted){
+    if(!e.quote)continue;
+    const key=e.code+'::'+e.quote;
+    if(used.has(key))continue;
+    const safe=esc(e.quote);
+    const conf=ERRORS[e.code]?.conf||'high';
+    const cls=conf==='contextual'?'err-span ctx':conf==='interpretive'?'err-span int':'err-span';
+    const replacement=`<mark class="${cls}" title="[${e.code}] ${esc(e.explanation||'')}">${safe}</mark>`;
+    r=r.split(safe).join(replacement);
+    used.add(key);
+  }
+  return r;
+}
+function cbarHtml(label,val,tgt){
+  if(val==null)return'';
+  const max=tgt?.max||1;
+  const pct=Math.min(100,(val/max)*100);
+  const loPct=Math.min(100,((tgt?.min||0)/max)*100);
+  const color=val>=(tgt?.min||0)&&val<=(tgt?.max||9)?'#2e9b62':'#b07d10';
+  return `<div class="cbar-wrap">
+    <div class="cbar-lbl"><span>${label}</span><span>${typeof val==='number'?val.toFixed(2):val}</span></div>
+    <div class="cbar-track">
+      <div class="cbar-range" style="left:${loPct}%;width:${100-loPct}%"></div>
+      <div class="cbar-fill" style="width:${pct}%;background:${color}"></div>
+    </div></div>`;
+}
+function regBarHtml(score,category){
+  const ranges={written_argument:[.2,.8],formal_letter:[.4,1.2],kronikk:[.3,1.0],
+    literary_response:[.2,.8],fiction:[-.5,.5],casual_text:[-1.2,-.1],uncategorised:[-.5,.8]};
+  const[lo,hi]=ranges[category]||[-.5,1.0];
+  const span=2.4,off=1.2;
+  const pct=((score+off)/span)*100;
+  const loPct=((lo+off)/span)*100,hiPct=((hi+off)/span)*100;
+  return `<div class="reg-track">
+    <div class="reg-range" style="left:${loPct}%;width:${hiPct-loPct}%"></div>
+    <div class="reg-marker" style="left:${Math.max(0,Math.min(95,pct))}%"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-family:var(--fmono);font-size:8px;color:var(--mut)"><span>Uformell</span><span>Nøytral</span><span>Formell</span></div>
+  <div class="dim" style="font-size:11px;margin-top:3px">Score: ${score} · mål: ${lo}–${hi}</div>`;
+}
+
+// ══ RE-ANALYSIS ═══════════════════════════════════════════════════
+async function runAnalysisOnSub(sub){
+  renderCostPanel();
+  const meta=loadMeta();
+  const allSubs=loadSubs();
+  const focusAreas=meta.focus_areas?.[sub.category]||{};
+  const prevSub=allSubs.filter(s=>s.category===sub.category&&!s.is_fragment&&s.id!==sub.id&&s.date<=sub.date).slice(-1)[0];
+  const prevNotes=(prevSub?.improvement_notes||'').slice(0,500);
+  const recentVocab=meta.recent_vocab||'';
+  const userContent=sub.prompt?`Task: ${sub.prompt}\n\n${sub.source_text?`Source text:\n${sub.source_text}\n\n`:''}${sub.text}`:sub.text;
+  const[aRes,eRes,sRes]=await Promise.allSettled([
+    callClaude(buildAnalyseSys(sub.category,focusAreas,prevNotes,recentVocab),[{role:'user',content:userContent}],S,5000,0,'Analyse'),
+    callClaude(EXAMINER_SYS,[{role:'user',content:sub.text}],S,500,0,'Eksaminatorscore'),
+    callClaude(SHADOW_SYS,[{role:'user',content:sub.text}],H,1000,0,'Skyggedraft'),
+  ]);
+  if(aRes.status==='rejected')throw new Error('Analyse feilet: '+aRes.reason?.message);
+  if(_costLog.find(c=>c.label==='Analyse')?.truncated)throw new Error('Analyse-svaret ble avskåret (max_tokens). Prøv å forkorte teksten eller ta kontakt med vedlikeholder.');
+  const analysis=parseJSON(aRes.value);
+  const examScores=eRes.status==='fulfilled'?parseJSON(eRes.value):null;
+  const shadow=sRes.status==='fulfilled'?sRes.value:null;
+  const others=allSubs.filter(s=>s.id!==sub.id);
+  const rawErrors=analysis.errors||[];
+  const errors=rawErrors
+    .filter(e=>{if(!VALID_CODES.has(e.code)){console.warn('Unknown code:',e.code);return false;}return true;})
+    .slice(0,12)
+    .map(e=>({...e,quote_hash:hashStr((e.quote||'').toLowerCase().replace(/[^\wæøå]/g,'')),drilled:false}));
+  const strengths=(analysis.strengths||[]).filter(s=>STR_CODES.has(s.code)).slice(0,6);
+  return{
+    scores:{...analysis.scores,overall:computeOverall(analysis.scores)},
+    examiner_scores:examScores?{...examScores,overall:computeOverall(examScores)}:null,
+    errors:checkFossilisation(errors,others),
+    error_counts:computeErrorCounts(errors),
+    errors_per_100_words:+((rawErrors.filter(e=>VALID_CODES.has(e.code)).length/(sub.word_count||1))*100).toFixed(2),
+    strengths,vocab_observations:analysis.vocab_observations||[],
+    improvement_notes:analysis.improvement_notes||'',
+    shadow_draft:shadow||sub.shadow_draft||null,complexity:analysis.complexity||{},
+    cefr_analysis:analysis.cefr_analysis||sub.cefr_analysis||null,
+    register_score:computeRegisterScore(sub.text),
+    lexical_fields_used:computeLexicalFields(sub.text),
+  };
+}
+
+async function reAnalyseSingle(id){
+  if(!confirm('Re-analysere denne innsendingen? Eksisterende scores og notater overskrives (tidligere analyse lagres i historikk).'))return;
+  const subs=loadSubs();
+  const sub=subs.find(s=>s.id===id);if(!sub)return;
+  const btn=document.getElementById('reanalyse-btn');
+  if(btn){btn.disabled=true;btn.textContent='Analyserer…';}
+  try{
+    const prev={scores:sub.scores,examiner_scores:sub.examiner_scores,errors:sub.errors,improvement_notes:sub.improvement_notes,date_analysed:today()};
+    const result=await runAnalysisOnSub(sub);
+    sub.history=[...(sub.history||[]),prev].slice(-5);
+    Object.assign(sub,result);
+    saveSubs(subs);
+    recomputePercentiles(sub.category);updateFocusAreas(sub.category);updateHalfLives(sub.category);updateErrorLifecycle();
+    go('detail',{id});
+  }catch(err){
+    alert('Re-analyse mislyktes: '+err.message);
+    if(btn){btn.disabled=false;btn.textContent='Re-analyser';}
+  }
+}
+
+let _selSubs=new Set();
+function toggleSubSel(id,checked){if(checked)_selSubs.add(id);else _selSubs.delete(id);_updateReAnalyseBtn();}
+function toggleAllSubSel(checked){
+  const subs=loadSubs();
+  if(checked)subs.forEach(s=>_selSubs.add(s.id));else _selSubs.clear();
+  document.querySelectorAll('.sub-cb').forEach(cb=>cb.checked=checked);
+  _updateReAnalyseBtn();
+}
+function _updateReAnalyseBtn(){
+  const btn=document.getElementById('reanalyse-sel-btn');
+  if(btn){btn.textContent=`Re-analyser valgte${_selSubs.size?' ('+_selSubs.size+')':''}`;btn.disabled=!_selSubs.size;}
+  const del=document.getElementById('delete-sel-btn');
+  if(del){del.textContent=`Slett valgte${_selSubs.size?' ('+_selSubs.size+')':''}`;del.disabled=!_selSubs.size;}
+}
+function editSubTitle(id,cell){
+  if(cell.querySelector('input'))return;
+  const subs=loadSubs();
+  const sub=subs.find(s=>s.id===id);if(!sub)return;
+  const prev=sub.title||'';
+  cell.innerHTML=`<input type="text" value="${esc(prev)}" style="width:100%;font-size:12px;padding:2px 5px" placeholder="Tittel…">`;
+  const inp=cell.querySelector('input');
+  inp.focus();inp.select();
+  function commit(){
+    const val=inp.value.trim()||null;
+    sub.title=val;
+    saveSubs(subs);
+    cell.innerHTML=val?`<span style="cursor:text">${esc(val)}</span>`:'<span style="color:var(--mut);cursor:text;font-style:italic">—</span>';
+  }
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();}if(e.key==='Escape'){inp.value=prev;inp.blur();}});
+}
+function deleteSelected(){
+  if(!_selSubs.size)return;
+  const ids=[..._selSubs];
+  if(!confirm(`Slette ${ids.length} innsendin${ids.length===1?'g':'ger'} permanent?`))return;
+  const all=loadSubs();
+  const cats=[...new Set(all.filter(s=>_selSubs.has(s.id)).map(s=>s.category))];
+  saveSubs(all.filter(s=>!_selSubs.has(s.id)));
+  const meta=loadMeta();
+  cats.forEach(c=>{
+    recomputePercentiles(c);
+    updateFocusAreas(c);
+    updateHalfLives(c);
+    if(meta.translation_fingerprints?.[c])delete meta.translation_fingerprints[c];
+  });
+  updateErrorLifecycle();
+  saveMeta(meta);
+  _selSubs.clear();
+  RENDERERS.submissions();
+}
+
+async function reAnalyseSelected(){
+  if(!_selSubs.size)return;
+  const ids=[..._selSubs];
+  if(!confirm(`Re-analysere ${ids.length} innsendin${ids.length===1?'g':'ger'}? Eksisterende scores overskrives.`))return;
+  const btn=document.getElementById('reanalyse-sel-btn');
+  const status=document.getElementById('reanalyse-status');
+  if(btn)btn.disabled=true;
+  let done=0;
+  const allSubs=loadSubs();
+  for(const id of ids){
+    if(status)status.textContent=`Analyserer ${done+1} av ${ids.length}…`;
+    const sub=allSubs.find(s=>s.id===id);
+    if(!sub){done++;continue;}
+    try{
+      const prev={scores:sub.scores,examiner_scores:sub.examiner_scores,errors:sub.errors,improvement_notes:sub.improvement_notes,date_analysed:today()};
+      const result=await runAnalysisOnSub(sub);
+      sub.history=[...(sub.history||[]),prev].slice(-5);
+      Object.assign(sub,result);
+      saveSubs(allSubs);
+    }catch(err){console.error('Re-analyse feilet for',id,err);}
+    done++;
+  }
+  const cats=[...new Set(ids.map(id=>allSubs.find(s=>s.id===id)?.category).filter(Boolean))];
+  cats.forEach(c=>{recomputePercentiles(c);updateFocusAreas(c);updateHalfLives(c);});
+  updateErrorLifecycle();
+  _selSubs.clear();
+  if(status)status.textContent=`${done} innsendin${done===1?'g':'ger'} re-analysert.`;
+  if(btn){btn.disabled=false;btn.textContent='Re-analyser valgte';}
+  RENDERERS.submissions();
+}
+
+// ══ STATS HELPERS ═════════════════════════════════════════════════
+function linReg(xs,ys){
+  const n=xs.length;if(n<2)return null;
+  const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+  const num=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0);
+  const den=xs.reduce((a,x)=>a+(x-mx)**2,0);
+  if(!den)return null;
+  const slope=num/den;
+  return{slope,intercept:my-slope*mx};
+}
+function rollingMean(arr,w){
+  return arr.map((_,i)=>{const sl=arr.slice(Math.max(0,i-w+1),i+1);return sl.reduce((a,b)=>a+b,0)/sl.length;});
+}
+function forecastLevel(subs,dim,target){
+  const s=subs.filter(x=>!x.is_revision).sort((a,b)=>a.date.localeCompare(b.date));
+  if(s.length<4)return null;
+  const recent=s.slice(-10);
+  const xs=recent.map((_,i)=>i);
+  const ys=recent.map(x=>x.scores?.[dim]||0);
+  const cur=ys[ys.length-1];
+  if(cur>=target)return{atC1:true,current:cur};
+  const r=linReg(xs,ys);
+  if(!r||r.slope<=0)return null;
+  if(r.slope<=0.005)return{plateau:true,current:cur,gap:+(target-cur).toFixed(2)};
+  const projCur=r.intercept+r.slope*(xs.length-1);
+  const stepsToTarget=(target-projCur)/r.slope;
+  if(stepsToTarget<0||stepsToTarget>60)return null;
+  return{stepsAway:Math.round(stepsToTarget),current:cur,slope:r.slope};
+}
+function forecastC1(subs,dim){return forecastLevel(subs,dim,4.0);}
+function forecastB2(subs,dim){return forecastLevel(subs,dim,3.0);}
+function sparklineSvg(values,w,h){
+  w=w||64;h=h||22;
+  if(!values||!values.length)return'';
+  const valid=values.filter(v=>v>0);
+  if(!valid.length)return'';
+  const mn=0,mx=Math.max(...valid)*1.2||1;
+  const pts=values.map((v,i)=>{
+    const x=values.length<2?w/2:(i/(values.length-1))*w;
+    const y=h-((v-mn)/(mx-mn))*(h-3)-1.5;
+    return x+','+y;
+  }).join(' ');
+  const last=values[values.length-1];
+  const first=values.find(v=>v>0)||last;
+  const col=last>first*1.15?'var(--red)':last<first*0.85?'var(--acc)':'var(--yel)';
+  return`<svg width="${w}" height="${h}" style="flex-shrink:0"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+// ══ RENDERERS ═════════════════════════════════════════════════════
+const RENDERERS={};
+
+RENDERERS.dashboard=function(){
+  const allSubs=loadSubs().filter(s=>!s.is_fragment);
+  const primary=allSubs.filter(s=>!s.is_revision);
+  const pg=document.getElementById('pg-dashboard');
+  if(!primary.length){
+    pg.innerHTML=`<div style="padding:48px 0;color:var(--mut);font-family:var(--fmono);font-size:12px">Ingen innsendinger ennå. <a href="#" onclick="go('submit');return false">Analyser en tekst</a> for å begynne.</div>`;
+    return;
+  }
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const dimLabels={innhold:'Innhold',tekstoppbygging:'Tekstoppb.',mangfold:'Mangfold',grammatikk:'Grammatikk',register:'Register'};
+  const sorted=primary.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const last=sorted[sorted.length-1];
+  const recent20=sorted.slice(-20);
+
+  // D1 data
+  const overallLast=last?.scores?.overall||0;
+  const cefrLast=scoreToLevel(overallLast);
+  const floorDim=dims.reduce((a,d)=>(last?.scores?.[d]||0)<(last?.scores?.[a]||0)?d:a,dims[0]);
+  const floorVal=last?.scores?.[floorDim]||0;
+  const last5=sorted.slice(-5);
+  const l5Avg=last5.length?last5.reduce((a,s)=>a+(s.scores?.overall||0),0)/last5.length:0;
+  const l5MinDim=last5.length?Math.min(...dims.map(d=>last5.reduce((a,s)=>a+(s.scores?.[d]||0),0)/last5.length)):0;
+  let readinessLabel,readinessColor;
+  if(last5.length<3){readinessLabel='Lite data';readinessColor='var(--mut)';}
+  else if(l5Avg>=4.0&&l5MinDim>=3.5){readinessLabel='Eksamenssklar';readinessColor='var(--acc)';}
+  else if(l5Avg>=3.5){readinessLabel='Nær klar';readinessColor='var(--yel)';}
+  else{readinessLabel='Ikke klar';readinessColor='var(--red)';}
+  const gaugePct=Math.min(100,Math.max(0,((overallLast-1)/4)*100)).toFixed(1);
+  const c1GaugePct=((4.0-1)/4*100).toFixed(1);const b2GaugePct=((3.0-1)/4*100).toFixed(1);
+  const gapToC1=(4.0-overallLast).toFixed(2);
+  const interp=overallLast>=4.0
+    ?`Du er på C1-nivå (${overallLast.toFixed(2)}). Fokus: konsolidere og nå C2.`
+    :overallLast>=3.5
+    ?`${gapToC1} poeng fra C1. Svakest: ${dimLabels[floorDim]} (${floorVal.toFixed(1)}) — dette bestemmer totalen.`
+    :`${gapToC1} poeng fra C1. ${dimLabels[floorDim]} (${floorVal.toFixed(1)}) er golvet.`;
+
+  // D2 data
+  const trajRaw=recent20.map(s=>s.scores?.overall||0);
+  const trajRoll=rollingMean(trajRaw,3);
+
+  // D3 data: mean of last 5 per dim
+  const last5Dims=sorted.slice(-5);
+  const dimMeans=dims.map(d=>last5Dims.length?+(last5Dims.reduce((a,s)=>a+(s.scores?.[d]||0),0)/last5Dims.length).toFixed(2):0);
+  const minDimIdx=dimMeans.indexOf(Math.min(...dimMeans));
+
+  // D4 data
+  const fc=forecastC1(sorted,'overall');
+  let forecastHtml;
+  if(!fc){
+    forecastHtml=`<div style="color:var(--mut);font-size:12px;font-family:var(--fmono)">${sorted.length<4?'For lite data (min. 4 innsendinger).':'Synkende eller ingen trend — fortsett å øve.'}</div>`;
+  }else if(fc.atC1){
+    forecastHtml=`<div style="color:var(--acc);font-family:var(--fmono);font-size:13px;font-weight:700">Du er allerede på C1 (${fc.current.toFixed(2)}).</div>`;
+  }else if(fc.plateau){
+    forecastHtml=`
+      <div style="font-family:var(--fmono);font-size:13px;font-weight:700;color:var(--yel)">Platå nær C1</div>
+      <div style="font-family:var(--fmono);font-size:11px;color:var(--mut);margin-top:4px">Score nå: <strong style="color:var(--txt)">${fc.current.toFixed(2)}</strong> · ${fc.gap} poeng gjenstår til C1</div>
+      <div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:4px">Fremgangen er flat — fokus på golv-dimensjonen.</div>`;
+  }else{
+    forecastHtml=`
+      <div style="font-family:var(--fmono);font-size:20px;font-weight:700;color:var(--acc);letter-spacing:-.01em">~${fc.stepsAway} innsendinger</div>
+      <div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:3px">Estimert antall innsendinger til C1 ved nåværende fremgangstakt</div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:12px">
+        <span style="font-family:var(--fmono);font-size:11px;color:var(--txt)">Nå: <strong>${fc.current.toFixed(2)}</strong></span>
+        <span style="font-family:var(--fmono);font-size:11px;color:var(--mut)">+${fc.slope.toFixed(3)} poeng/innlevering</span>
+      </div>`;
+  }
+
+  const fcB2=overallLast<3.0?forecastB2(sorted,'overall'):null;
+  let b2ForecastHtml='';
+  if(overallLast<3.0){
+    let b2Body;
+    if(!fcB2){b2Body=`<div style="color:var(--mut);font-size:12px;font-family:var(--fmono)">${sorted.length<4?'For lite data (min. 4 innsendinger).':'Synkende eller ingen trend.'}</div>`;}
+    else if(fcB2.atC1){b2Body=`<div style="color:#2e6fb0;font-family:var(--fmono);font-size:13px;font-weight:700">Allerede B2 (${fcB2.current.toFixed(2)}).</div>`;}
+    else if(fcB2.plateau){b2Body=`<div style="font-family:var(--fmono);font-size:13px;font-weight:700;color:var(--yel)">Platå nær B2</div><div style="font-family:var(--fmono);font-size:11px;color:var(--mut);margin-top:4px">Score nå: <strong style="color:var(--txt)">${fcB2.current.toFixed(2)}</strong> · ${fcB2.gap} poeng gjenstår</div>`;}
+    else{b2Body=`<div style="font-family:var(--fmono);font-size:20px;font-weight:700;color:#2e6fb0;letter-spacing:-.01em">~${fcB2.stepsAway} innsendinger</div><div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:3px">Estimert antall innsendinger til B2</div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:12px"><span style="font-family:var(--fmono);font-size:11px;color:var(--txt)">Nå: <strong>${fcB2.current.toFixed(2)}</strong></span><span style="font-family:var(--fmono);font-size:11px;color:var(--mut)">+${fcB2.slope.toFixed(3)} poeng/innlevering</span></div>`;}
+    b2ForecastHtml=`<div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bdr)"><div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:#2e6fb0;letter-spacing:.06em;margin-bottom:6px;text-transform:uppercase">B2-mål</div>${b2Body}</div>`;
+  }
+
+  // D5 data
+  const d5Pool=_d5CatFilter?sorted.filter(s=>s.category===_d5CatFilter):sorted;
+  const d5Subs=_d5Last5?d5Pool.slice(-5):d5Pool;
+  const codeMeta={};
+  for(const s of d5Subs){
+    for(const e of (s.errors||[])){
+      if(!codeMeta[e.code])codeMeta[e.code]={count:0,subs:new Set(),fossilised:0};
+      codeMeta[e.code].count++;codeMeta[e.code].subs.add(s.id);
+      if(e.fossilised)codeMeta[e.code].fossilised++;
+    }
+  }
+  const sysErrCodes=new Set(computeSystemicErrors(d5Subs).map(e=>e.code));
+  const errList=Object.entries(codeMeta).sort((a,b)=>{
+    const fa=a[1].fossilised>0?2:sysErrCodes.has(a[0])?1:0;
+    const fb=b[1].fossilised>0?2:sysErrCodes.has(b[0])?1:0;
+    return fb!==fa?fb-fa:b[1].count-a[1].count;
+  }).slice(0,4);
+  const last8=d5Subs.slice(-8);
+  function errSpark(code){
+    const rates=last8.map(s=>{
+      const cnt=(s.errors||[]).filter(e=>e.code===code).length;
+      return +(cnt/Math.max(s.word_count||200,1)*100).toFixed(2);
+    });
+    return sparklineSvg(rates,56,18);
+  }
+  const dueDrillSet=new Set(getDueDrills());
+  const errItemsHtml=errList.length?errList.map(([code,meta])=>{
+    const due=dueDrillSet.has(code);
+    return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bdr)">
+      <span style="font-family:var(--fmono);font-size:10px;font-weight:700;color:${meta.fossilised>0?'var(--red)':sysErrCodes.has(code)?'var(--yel)':'var(--txt)'};min-width:78px">${code}</span>
+      ${meta.fossilised>0?`<span style="font-family:var(--fmono);font-size:8px;background:var(--red);color:#fff;padding:1px 5px;border-radius:3px;letter-spacing:.03em">FOSSILISERT</span>`:sysErrCodes.has(code)?`<span style="font-family:var(--fmono);font-size:8px;background:var(--yel);color:#fff;padding:1px 5px;border-radius:3px;letter-spacing:.03em">SYSTEMISK</span>`:''}
+      ${due?`<span style="font-family:var(--fmono);font-size:8px;color:var(--acc);border:1px solid var(--acc);padding:1px 5px;border-radius:3px" title="Drill forfalt — tid for repetisjon">↻</span>`:''}
+      <span style="flex:1;font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ERRORS[code]?.label||''}</span>
+      ${errSpark(code)}
+      <span style="font-family:var(--fmono);font-size:10px;color:var(--mut);min-width:22px;text-align:right">${meta.count}×</span>
+      <button style="font-family:var(--fmono);font-size:9px;padding:2px 7px;border:1px solid ${due?'var(--acc)':'var(--bdr)'};border-radius:10px;background:${due?'rgba(46,155,98,.1)':'transparent'};color:${due?'var(--acc)':'var(--txt)'};cursor:pointer" onclick="drillCode('${code}')">Drill${due?' ↻':''}</button>
+    </div>`;}).join('')
+    +`${dueDrillSet.size?`<div style="font-family:var(--fmono);font-size:9px;color:var(--acc);margin-top:6px">${[...dueDrillSet].length} drill${[...dueDrillSet].length>1?'s':''} forfalt</div>`:''}`
+    :`<div style="color:var(--mut);font-size:12px;font-family:var(--fmono)">Ingen feil registrert.</div>`;
+
+  // D7 data — error distribution pie
+  const errPieColors={V2:'#2e9b62',SUBJ:'#27ae60',AGR:'#1abc9c',TENSE:'#16a085',MODAL:'#52be80',SUBCLAUSE:'#82e0aa',VALENCY:'#a9dfbf',INFLECT:'#58d68d',DERIVATION:'#28b463',ORTH:'#0e6655',PREP:'#2980b9',COLLOCATE:'#3498db',FALSE:'#5dade2',VAGUE:'#7fb3d3',REG:'#1a5276',COHESION:'#c8850a',CONNECTOR:'#d35400',REDUNDANT:'#e67e22',STRUCT:'#f39c12',REFL:'#e74c3c'};
+  const d7Pool=_d7CatFilter?sorted.filter(s=>s.category===_d7CatFilter):sorted;
+  const d7Subs=_d7Win?d7Pool.slice(-_d7Win):d7Pool;
+  const d7Counts={};
+  for(const s of d7Subs)for(const e of(s.errors||[])){d7Counts[e.code]=(d7Counts[e.code]||0)+1;}
+  const d7Entries=Object.entries(d7Counts).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+  const d7Total=d7Entries.reduce((a,[,n])=>a+n,0);
+
+  // D6 data — error resolution
+  const d6lc=loadMeta().error_lifecycle||{};
+  const d6All=Object.keys(d6lc);
+  const d6Active=d6All.filter(c=>d6lc[c].active);
+  const d6Resolved=d6All.filter(c=>!d6lc[c].active);
+  const d6Rate=d6All.length?Math.round(d6Resolved.length/d6All.length*100):0;
+  const d6Last10=new Set(sorted.slice(-10).flatMap(s=>(s.errors||[]).map(e=>e.code)));
+  const d6Last5=new Set(sorted.slice(-5).flatMap(s=>(s.errors||[]).map(e=>e.code)));
+  const d6Recent=[...d6Last10].filter(c=>!d6Last5.has(c));
+
+  pg.innerHTML=`
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px">
+      <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;letter-spacing:.08em">Dashboard</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button onclick="toggleCefr()" style="font-family:var(--fmono);font-size:9px;letter-spacing:.05em;padding:3px 10px;border-radius:12px;border:1px solid var(--bdr);background:${cefrMode?'var(--acc)':'transparent'};color:${cefrMode?'#fff':'var(--mut)'};cursor:pointer">${cefrMode?'CEFR':'1–6'}</button>
+        <span class="dim mono">${primary.length} innsendinger</span>
+      </div>
+    </div>
+
+    <!-- D1: Readiness Verdict -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:flex-start;gap:20px">
+        <div style="font-family:var(--fmono);font-size:52px;font-weight:700;line-height:1;color:${cefrColor(cefrLast)};min-width:64px">${cefrLast}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
+            <span style="font-family:var(--fmono);font-size:22px;font-weight:700;color:var(--txt)">${overallLast.toFixed(2)}</span>
+            <span style="font-family:var(--fmono);font-size:10px;padding:3px 10px;border-radius:12px;background:${readinessColor};color:#fff;font-weight:600;letter-spacing:.04em">${readinessLabel}</span>
+            <span style="font-family:var(--fmono);font-size:10px;color:var(--mut)">siste innsending</span>
+          </div>
+          <div style="position:relative;height:8px;background:var(--bdr);border-radius:4px;margin-bottom:5px;overflow:visible">
+            <div style="position:absolute;left:0;top:0;height:100%;width:${gaugePct}%;background:${cefrColor(cefrLast)};border-radius:4px;transition:width .4s;overflow:hidden"></div>
+            <div style="position:absolute;left:${b2GaugePct}%;top:-3px;height:14px;width:2px;background:#2e6fb0;opacity:.7"></div>
+            <div style="position:absolute;left:${c1GaugePct}%;top:-3px;height:14px;width:2px;background:var(--acc);opacity:.9"></div>
+          </div>
+          <div style="position:relative;height:16px;margin-bottom:8px">
+            <span style="position:absolute;left:0;font-family:var(--fmono);font-size:9px;color:var(--mut)">1.0</span>
+            <span style="position:absolute;left:${b2GaugePct}%;transform:translateX(-50%);font-family:var(--fmono);font-size:9px;color:#2e6fb0">B2 = 3.0</span>
+            <span style="position:absolute;left:${c1GaugePct}%;transform:translateX(-50%);font-family:var(--fmono);font-size:9px;color:var(--acc)">C1 = 4.0</span>
+            <span style="position:absolute;right:0;font-family:var(--fmono);font-size:9px;color:var(--mut)">5.0</span>
+          </div>
+          <div style="font-family:var(--fmono);font-size:11px;color:var(--mut)">Golv: <span style="color:var(--red);font-weight:700">${dimLabels[floorDim]} ${floorVal.toFixed(1)}</span> — bestemmer resultatet</div>
+          <div style="font-family:var(--fmono);font-size:11px;color:var(--txt);margin-top:4px">${interp}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D2 + D3 -->
+    <div style="display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:16px">
+      <div class="card">
+        <div class="sec-hdr" style="margin-top:0">Utvikling <span class="info-ico" title="Rå score per innsending (prikker) og glidende gjennomsnitt av 3 (solid linje). Grønn sone = C1-nivå.">ℹ</span></div>
+        <div class="chart-wrap" style="height:160px"><canvas id="ch-traj"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="sec-hdr" style="margin-top:0">Dimensjoner <span class="info-ico" title="Gjennomsnitt per dimensjon — siste 5 primær-innsendinger. Rød = golv-dimensjon som bestemmer resultatet.">ℹ</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+          ${dims.map((d,i)=>{
+            const v=dimMeans[i];const isFloor=i===minDimIdx;
+            const pct=Math.min(100,((v-1)/4)*100).toFixed(1);
+            const c1Pct=((4.0-1)/4*100).toFixed(1);const b2BarPct=((3.0-1)/4*100).toFixed(1);
+            return`<div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+                <span style="font-family:var(--fmono);font-size:10px;color:${isFloor?'var(--red)':'var(--txt)'};font-weight:${isFloor?700:400}">${dimLabels[d]}</span>
+                <span style="font-family:var(--fmono);font-size:10px;color:${isFloor?'var(--red)':'var(--mut)'}">${v.toFixed(2)}</span>
+              </div>
+              <div style="position:relative;height:6px;background:var(--bdr);border-radius:3px;overflow:visible">
+                <div style="position:absolute;left:0;top:0;height:100%;width:${pct}%;background:${isFloor?'var(--red)':v>=4?'var(--acc)':v>=3?'var(--yel)':'#2e6fb0'};border-radius:3px"></div>
+                <div style="position:absolute;left:${b2BarPct}%;top:-3px;height:12px;width:2px;background:#2e6fb0;opacity:.5"></div>
+                <div style="position:absolute;left:${c1Pct}%;top:-3px;height:12px;width:2px;background:var(--acc);opacity:.5"></div>
+              </div>
+            </div>`;
+          }).join('')}
+          <div style="font-family:var(--fmono);font-size:9px;color:var(--mut);margin-top:2px">↑ B2 = 50% · C1 = 75%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D4 + D5 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card">
+        <div class="sec-hdr" style="margin-top:0">Prognose <span class="info-ico" title="Lineær regresjon på siste 10 innsendinger. Estimert antall innsendinger til neste mål ved nåværende fremgangstakt.">ℹ</span></div>
+        ${b2ForecastHtml}${overallLast<3.0?`<div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--acc);letter-spacing:.06em;margin-bottom:6px;text-transform:uppercase">C1-mål</div>`:''}${forecastHtml}
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <div class="sec-hdr" style="margin-top:0;margin-bottom:0">Prioriterte feil <span class="info-ico" title="Rangert: fossiliserte > systemiske > frekvens. Sparkline = rate/100 ord over siste 8 innsendinger.">ℹ</span></div>
+          <button onclick="toggleD5Last5()" style="font-family:var(--fmono);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid ${_d5Last5?'var(--acc)':'var(--bdr)'};background:${_d5Last5?'var(--acc)':'transparent'};color:${_d5Last5?'#fff':'var(--mut)'};cursor:pointer">Siste 5</button>
+          ${[...new Set(primary.map(s=>s.category))].map(id=>{const c=CATS.find(x=>x.id===id);if(!c)return'';const act=_d5CatFilter===id;return`<button onclick="toggleD5Cat('${id}')" style="font-family:var(--fmono);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid ${act?'var(--acc)':'var(--bdr)'};background:${act?'var(--acc)':'transparent'};color:${act?'#fff':'var(--mut)'};cursor:pointer">${c.label.split(' ')[0]}</button>`;}).join('')}
+        </div>
+        ${errItemsHtml}
+      </div>
+    </div>
+
+    <!-- D7: Error distribution pie -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="sec-hdr" style="margin-top:0;margin-bottom:0">Feilfordeling <span class="info-ico" title="Fordeling av feiltyper i valgt periode. Grammatikk = grønn, Vokabular = blå, Diskurs = oransje/rød.">ℹ</span></div>
+        ${[null,5,10].map(w=>{const act=_d7Win===w;const lbl=w===null?'Alle':w===5?'Siste 5':'Siste 10';return`<button onclick="toggleD7Win(${w})" style="font-family:var(--fmono);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid ${act?'var(--acc)':'var(--bdr)'};background:${act?'var(--acc)':'transparent'};color:${act?'#fff':'var(--mut)'};cursor:pointer">${lbl}</button>`;}).join('')}
+        ${[...new Set(primary.map(s=>s.category))].map(id=>{const c=CATS.find(x=>x.id===id);if(!c)return'';const act=_d7CatFilter===id;return`<button onclick="toggleD7Cat('${id}')" style="font-family:var(--fmono);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid ${act?'var(--acc)':'var(--bdr)'};background:${act?'var(--acc)':'transparent'};color:${act?'#fff':'var(--mut)'};cursor:pointer">${c.label.split(' ')[0]}</button>`;}).join('')}
+      </div>
+      ${d7Entries.length?`
+      <div style="display:flex;gap:20px;align-items:flex-start">
+        <div style="width:180px;height:180px;flex-shrink:0"><canvas id="ch-err-pie"></canvas></div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding-top:4px">
+          ${d7Entries.map(([code,n])=>`<div style="display:flex;align-items:center;gap:5px;min-width:160px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${errPieColors[code]||'#888'};flex-shrink:0;display:inline-block"></span>
+            <span style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--txt)">${code}</span>
+            <span style="font-family:var(--fmono);font-size:9px;color:var(--mut)">${n}× · ${Math.round(n/d7Total*100)}%</span>
+          </div>`).join('')}
+        </div>
+      </div>`:`<div style="color:var(--mut);font-size:12px;font-family:var(--fmono)">Ingen feil i valgt periode.</div>`}
+    </div>
+
+    <!-- D6: Error resolution -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="sec-hdr" style="margin-top:0;margin-bottom:0">Feilhåndtering <span class="info-ico" title="Andel feilkoder du ikke lenger gjør (ikke sett i siste 5 innsendinger). Aktive = gjøres fortsatt. Nylig løst = forsvant mellom siste 10 og siste 5.">ℹ</span></div>
+        ${d6All.length?`<span style="font-family:var(--fmono);font-size:22px;font-weight:700;color:${d6Rate>=70?'var(--acc)':d6Rate>=40?'var(--yel)':'var(--red)'}">${d6Rate}%</span>`:''}
+      </div>
+      ${d6All.length?`
+      <div style="position:relative;height:6px;background:var(--bdr);border-radius:3px;margin-bottom:6px">
+        <div style="position:absolute;left:0;top:0;height:100%;width:${d6Rate}%;background:${d6Rate>=70?'var(--acc)':d6Rate>=40?'var(--yel)':'var(--red)'};border-radius:3px;transition:width .4s"></div>
+      </div>
+      <div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-bottom:12px">${d6Resolved.length} av ${d6All.length} feilkoder løst</div>
+      ${d6Active.length?`<div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px">Aktive (${d6Active.length})</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
+        ${d6Active.map(c=>`<span style="font-family:var(--fmono);font-size:9px;padding:1px 6px;border-radius:3px;background:rgba(200,133,10,.12);color:var(--yel);border:1px solid rgba(200,133,10,.25)">${c}</span>`).join('')}
+      </div>`:''}
+      ${d6Recent.length?`<div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px">Nylig løst</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        ${d6Recent.map(c=>`<span style="font-family:var(--fmono);font-size:9px;padding:1px 6px;border-radius:3px;background:rgba(46,155,98,.12);color:var(--acc);border:1px solid rgba(46,155,98,.25)">${c}</span>`).join('')}
+      </div>`:''}`:`<div style="color:var(--mut);font-size:12px;font-family:var(--fmono)">Ingen feildata ennå.</div>`}
+    </div>
+
+    <!-- Profil + Månedsbrev + Sammenlign -->
+    <div class="sec-hdr">Skrivemaskin-profil</div>
+    <div id="profile-panel" class="card">
+      <div class="dim" style="font-size:13px;line-height:1.7">${esc(loadMeta().genome_snapshots?.slice(-1)[0]?.text||'Ingen profil ennå.')}</div>
+      <button class="btn sm" style="margin-top:10px" onclick="genProfile()">Generer profil</button>
+    </div>
+    <div class="sec-hdr">Månedsbrev</div>
+    <div id="letter-panel" class="card">
+      <div class="dim" style="font-size:13px;line-height:1.8;white-space:pre-wrap">${esc(loadMeta().monthly_letters?.slice(-1)[0]?.text||'Ingen brev ennå.')}</div>
+      <button class="btn sm" style="margin-top:10px" onclick="genLetter()">Generer brev</button>
+    </div>
+    <div class="sec-hdr">Kan jeg skrive dette?</div>
+    <div class="card">
+      <textarea id="compare-text" style="height:90px;margin-bottom:8px" placeholder="Lim inn en norsk tekst…"></textarea>
+      <button class="btn pri sm" onclick="doCompare()">Analyser</button>
+      <div id="compare-result" style="margin-top:12px;font-size:13px;display:none"></div>
+    </div>
+    <div id="drill-panel" style="display:none;background:var(--surf);border:1px solid var(--bdr);padding:16px;margin-top:16px"></div>
+  `;
+
+  // D2 chart — trajectory with C1 shading plugin
+  const _c1Plugin={
+    id:'c1shade',
+    beforeDraw(chart){
+      const{ctx,chartArea,scales}=chart;if(!chartArea||!scales.y)return;
+      const yC1=scales.y.getPixelForValue(4.0);
+      const yB2=scales.y.getPixelForValue(3.0);
+      ctx.save();
+      ctx.fillStyle='rgba(46,155,98,.06)';
+      ctx.fillRect(chartArea.left,chartArea.top,chartArea.width,Math.max(0,yC1-chartArea.top));
+      ctx.lineWidth=1;ctx.setLineDash([4,3]);
+      ctx.strokeStyle='rgba(46,155,98,.4)';
+      ctx.beginPath();ctx.moveTo(chartArea.left,yC1);ctx.lineTo(chartArea.right,yC1);ctx.stroke();
+      ctx.strokeStyle='rgba(46,111,176,.4)';
+      ctx.beginPath();ctx.moveTo(chartArea.left,yB2);ctx.lineTo(chartArea.right,yB2);ctx.stroke();
+      ctx.restore();
+    }
+  };
+  // D7 chart
+  if(d7Entries.length){
+    mkChart('ch-err-pie',{type:'doughnut',
+      data:{
+        labels:d7Entries.map(([code])=>code),
+        datasets:[{
+          data:d7Entries.map(([,n])=>n),
+          backgroundColor:d7Entries.map(([code])=>errPieColors[code]||'#888'),
+          borderColor:'var(--bg)',borderWidth:2,hoverOffset:6,
+        }]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{...TT,callbacks:{
+          label:item=>`${item.label}: ${item.raw}× · ${Math.round(item.raw/d7Total*100)}%`,
+          afterLabel:item=>ERRORS[item.label]?.label||'',
+        }}}}
+    });
+  }
+
+  mkChart('ch-traj',{type:'line',plugins:[_c1Plugin],
+    data:{labels:recent20.map(s=>s.date.slice(5)),datasets:[
+      {label:'Score',data:trajRaw,borderColor:'rgba(46,155,98,.45)',backgroundColor:'transparent',tension:.3,pointRadius:3,pointBackgroundColor:'rgba(46,155,98,.6)',borderWidth:1.5},
+      {label:'Gjennomsnitt ×3',data:trajRoll,borderColor:'#2e9b62',backgroundColor:'transparent',tension:.3,pointRadius:0,borderWidth:2.5},
+    ]},
+    options:{...CO,plugins:{...CO.plugins,legend:{display:false},tooltip:{...TT,mode:'index',intersect:false,callbacks:{
+      title:(items)=>{const s=recent20[items[0].dataIndex];return s?`${s.date}  ·  ${CATS.find(c=>c.id===s.category)?.label||s.category}`:'';},
+      label:(item)=>`${item.dataset.label}: ${item.raw.toFixed(2)}  (${scoreToLevel(item.raw)})`,
+    }}},
+    scales:{...CO.scales,y:{...CO.scales.y,min:1,max:5,ticks:cefrYTicks(),
+      title:{display:true,text:'Score',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+};
+
+RENDERERS.categories=function(){
+  const pg=document.getElementById('pg-categories');
+  pg.innerHTML=`
+    <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;letter-spacing:.08em;margin-bottom:20px">Kategorier</h1>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+      ${CATS.map(c=>{
+        const csubs=loadSubs().filter(s=>s.category===c.id&&!s.is_fragment);
+        const avg=csubs.length?(csubs.reduce((a,s)=>a+(s.scores?.overall||0),0)/csubs.length).toFixed(1):'—';
+        const r=examReadiness(c.id);
+        const rdCol=r.status==='ready'?'var(--acc)':r.status==='near'?'var(--yel)':r.status==='insufficient'?'var(--mut)':'var(--red)';
+        return `<div class="card" style="cursor:pointer" onclick="go('category',{cat:'${c.id}'})">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="font-family:var(--fmono);font-size:11px;font-weight:600;color:var(--acc)">${c.label}</div>
+            <span style="font-family:var(--fmono);font-size:8px;font-weight:700;color:${rdCol};padding:1px 5px;border:1px solid ${rdCol};border-radius:3px" title="Eksamensberedskap: siste 5 innsendinger">${r.label}${r.count<5&&r.count>=3?' ('+r.count+'/5)':''}</span>
+          </div>
+          <div class="dim" style="font-size:12px">${csubs.length} innsendinger · gj.snitt ${avg}${r.avg!=null?' · '+r.avg+' siste':''}${r.regression?' · ↓':''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+};
+
+RENDERERS.submissions=function(){
+  const allSubs=loadSubs().slice().reverse();
+  const pg=document.getElementById('pg-submissions');
+  function scCol(v){const n=+(v||0);return n>=4?'var(--acc)':n>=3?'var(--yel)':'var(--red)';}
+  function scFmt(v){return v!=null?typeof v==='number'?v%1===0?v:v.toFixed(1):'—':'—';}
+  pg.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+      <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;letter-spacing:.08em">Innsendinger</h1>
+      <span class="dim mono" style="font-size:11px">${allSubs.length} totalt</span>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="reanalyse-status" style="font-family:var(--fmono);font-size:10px;color:var(--mut)"></span>
+        <button id="delete-sel-btn" class="btn sm" style="border-color:var(--red);color:var(--red)" onclick="deleteSelected()" disabled>Slett valgte</button>
+        <button id="reanalyse-sel-btn" class="btn pri sm" onclick="reAnalyseSelected()" disabled>Re-analyser valgte</button>
+      </div>
+    </div>
+    ${!allSubs.length?`<div class="dim" style="font-size:13px">Ingen innsendinger ennå.</div>`:`
+    <div style="overflow-x:auto">
+    <table class="tbl" style="min-width:900px">
+      <thead><tr>
+        <th><input type="checkbox" onchange="toggleAllSubSel(this.checked)" title="Velg alle"></th>
+        <th>Dato</th>
+        <th>Tittel</th>
+        <th>Kategori</th>
+        <th>CEFR</th>
+        <th>Totalt</th>
+        <th title="Innhold">Inn.</th>
+        <th title="Tekstoppbygging">Tekst.</th>
+        <th title="Mangfold">Mang.</th>
+        <th title="Grammatikk">Gram.</th>
+        <th title="Register">Reg.</th>
+        <th>Feil/100</th>
+        <th>Ord</th>
+      </tr></thead>
+      <tbody>
+        ${allSubs.map(s=>{
+          const catLabel=CATS.find(c=>c.id===s.category)?.label||s.category;
+          const cefrLvl=scoreToLevel(s.scores?.overall);
+          const badges=(s.is_revision?'<span class="pill" style="margin-left:4px;font-size:8px">rev</span>':'')+(s.is_fragment?'<span class="pill red" style="margin-left:2px;font-size:8px">frag</span>':'');
+          return `<tr>
+            <td onclick="event.stopPropagation()" style="width:32px">
+              <input type="checkbox" class="sub-cb" ${_selSubs.has(s.id)?'checked':''} onchange="toggleSubSel('${s.id}',this.checked)">
+            </td>
+            <td class="mono" style="cursor:pointer;white-space:nowrap" onclick="go('detail',{id:'${s.id}'})">${s.date}${badges}</td>
+            <td style="font-size:12px;max-width:160px" onclick="editSubTitle('${s.id}',this)" title="Klikk for å redigere tittel">${s.title?`<span style="cursor:text">${esc(s.title)}</span>`:'<span style="color:var(--mut);cursor:text;font-style:italic">—</span>'}</td>
+            <td style="cursor:pointer;font-size:12px" onclick="go('detail',{id:'${s.id}'})">${catLabel}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:11px;font-weight:700;color:${cefrColor(cefrLvl)}" onclick="go('detail',{id:'${s.id}'})">${cefrLvl}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-weight:700;color:${scCol(s.scores?.overall)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.overall)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:${scCol(s.scores?.innhold)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.innhold)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:${scCol(s.scores?.tekstoppbygging)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.tekstoppbygging)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:${scCol(s.scores?.mangfold)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.mangfold)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:${scCol(s.scores?.grammatikk)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.grammatikk)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:${scCol(s.scores?.register)}" onclick="go('detail',{id:'${s.id}'})">${scFmt(s.scores?.register)}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:var(--mut)" onclick="go('detail',{id:'${s.id}'})">${s.errors_per_100_words??'—'}</td>
+            <td style="cursor:pointer;font-family:var(--fmono);font-size:12px;color:var(--mut)" onclick="go('detail',{id:'${s.id}'})">${s.word_count??'—'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>`}
+  `;
+};
+
+RENDERERS.category=function({cat}={}){
+  const catObj=CATS.find(c=>c.id===cat);if(!catObj)return;
+  const allSubs=loadSubs().filter(s=>s.category===cat&&!s.is_fragment);
+  const subs=allSubs.filter(s=>!s.is_revision);
+  const meta=loadMeta();
+  const focus=meta.focus_areas?.[cat]||{};
+  const hl=meta.error_half_lives?.[cat]||{};
+  const recent=subs.slice(-15);
+  const pg=document.getElementById('pg-category');
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const dcols=['#2e9b62','#2e6fb0','#b07d10','#c0392b','#7c5cbf'];
+  const allSysErrs=computeSystemicErrors(loadSubs().filter(s=>!s.is_fragment));
+  const sysCodeSet=new Set(allSysErrs.map(e=>e.code));
+  const catR=examReadiness(cat);
+  const catRCol=catR.status==='ready'?'var(--acc)':catR.status==='near'?'var(--yel)':catR.status==='insufficient'?'var(--mut)':'var(--red)';
+  const savedFP=loadMeta().translation_fingerprints?.[cat];
+  pg.innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+      <button class="btn sm" onclick="go('categories')">← Tilbake</button>
+      <h1 style="font-family:var(--fmono);font-size:15px;font-weight:700">${catObj.label}</h1>
+      <span style="font-family:var(--fmono);font-size:8px;font-weight:700;color:${catRCol};padding:1px 7px;border:1px solid ${catRCol};border-radius:3px" title="Eksamensberedskap basert på siste 5 ikke-revisjons-innsendinger">${catR.label}${catR.avg!=null?' '+catR.avg:''}${catR.count<5?' ('+catR.count+'/5)':''}</span>
+      ${catR.regression?`<span style="font-family:var(--fmono);font-size:8px;color:var(--red);padding:1px 6px;border:1px solid var(--red);border-radius:3px" title="Siste innlevering lå ≥0.5 poeng under vindusgjennomsnittet — mulig tilbakefall">↓ Regresjon</span>`:''}
+
+      <span class="dim mono" style="margin-left:auto">${subs.length} innsendinger</span>
+      <button onclick="toggleCefr()" style="font-family:var(--fmono);font-size:9px;letter-spacing:.05em;padding:3px 10px;border-radius:12px;border:1px solid var(--bdr);background:${cefrMode?'var(--acc)':'transparent'};color:${cefrMode?'#fff':'var(--mut)'};cursor:pointer">${cefrMode?'CEFR':'1–6'}</button>
+    </div>
+    ${subs.length<5?`<div class="card-sm dim" style="margin-bottom:16px;font-size:12px">${subs.length}/5 innsendinger til relativ score.</div>`:''}
+    <div class="sec-hdr">Score per dimensjon <span class="info-ico" title="Fem norskprøven-dimensjoner over tid. Innhold: oppgaveforståelse og innholdsutvikling. Tekstoppbygging: struktur, avsnitt og kohesjon. Mangfold: vokabularbredde, presisjon og idiomatikk. Grammatikk: korrekthet, morfologi og ortografi. Register: stilnivå og konsistens. Skala 1–6, C1-terskel = 4.">ℹ</span></div>
+    <div class="chart-wrap"><canvas id="ch-cat-dims"></canvas></div>
+    <div class="sec-hdr">Feilrate over tid <span class="info-ico" title="Antall flaggede feil per 100 ord skrevet. Lavere = bedre. Maks 12 feil flagges per innsending, prioritert etter læringseffekt — raten er et minimumsmål. Brukes til å beregne halveringstid per feilkode og identifisere fossiliserte mønstre.">ℹ</span></div>
+    <div class="chart-wrap"><canvas id="ch-cat-err"></canvas></div>
+    ${(()=>{const er=loadMeta().error_resolution?.[cat];return er&&er.total>=3?`<div class="card-sm" style="margin:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="font-family:var(--fmono);font-size:9px;color:var(--mut);letter-spacing:.08em">OPPLØSNINGSRATE</span>
+      <span style="font-family:var(--fmono);font-size:13px;font-weight:700;color:${er.rate>=50?'var(--acc)':er.rate>=25?'var(--yel)':'var(--red)'}">${er.rate}%</span>
+      <span style="font-size:12px;color:var(--mut)">${er.resolved} av ${er.total} feilkoder fra første halvdel ikke sett i siste halvdel</span>
+    </div>`:'';})()}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px">
+      <div>
+        <div class="sec-hdr">Fokusområder</div>
+        ${(()=>{const due=new Set(getDueDrills());return(focus.top_codes||[]).length?focus.top_codes.map(code=>{
+          const isDue=due.has(code);
+          return`<div class="focus-item" style="border-left-color:${sysCodeSet.has(code)?'var(--red)':isDue?'var(--acc)':'var(--bdr)'}">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="focus-code">${code}</span>
+              <span class="dim" style="font-size:11px">${ERRORS[code]?.label||''}</span>
+              ${sysCodeSet.has(code)?'<span style="font-family:var(--fmono);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px">SYSTEMISK</span>':''}
+              ${isDue?'<span style="font-family:var(--fmono);font-size:8px;color:var(--acc);border:1px solid var(--acc);border-radius:3px;padding:0 4px">FORFALT</span>':''}
+            </div>
+            <div class="half-life-txt">${hl[code]?'Halveringstid: '+hl[code]:'Under observasjon'}</div>
+            <button class="btn sm" style="${isDue?'border-color:var(--acc);color:var(--acc)':''};margin-top:5px" onclick="drillCode('${code}')">Drill${isDue?' ↻':''}</button>
+          </div>`;}).join(''):'<div class="dim" style="font-size:12px">Trenger ≥3 innsendinger.</div>';})()}
+        <div style="margin-top:14px">
+          <button class="btn sm" onclick="genTask('${cat}')">Generer skriveoppgave</button>
+          <div id="task-result" style="margin-top:10px;font-size:13px;line-height:1.6;display:none"></div>
+        </div>
+      </div>
+      <div>
+        <div class="sec-hdr">Siste innsendinger</div>
+        <table class="tbl"><thead><tr><th>Dato</th><th>Score</th><th>Feil/100</th></tr></thead><tbody>
+          ${allSubs.slice(-8).reverse().map(s=>`<tr style="cursor:pointer" onclick="go('detail',{id:'${s.id}'})">
+            <td class="mono">${s.date}${s.is_revision?'<span class="pill" style="margin-left:4px">rev</span>':''}</td>
+            <td style="font-weight:600;color:${scoreColor(s.scores?.overall||0)}">${(s.scores?.overall||0).toFixed(1)}</td>
+            <td class="dim">${s.errors_per_100_words||0}</td>
+          </tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="sec-hdr">Oversettelsesmønstre <span class="info-ico" title="Sonnet-analyse av gjentakende L1 (engelsk) overføringsmønstre på tvers av dine tekster i denne kategorien. Krever ≥5 innsendinger. Avdekker strukturelle L1-tendenser, ikke tilfeldige feil.">ℹ</span></div>
+    <div style="margin-bottom:16px">
+      <button id="transfp-btn" class="btn sm" onclick="genTranslationFingerprint('${cat}')">${savedFP?'Oppdater':'Analyser mønstre'}</button>
+      ${savedFP?`<span class="dim" style="font-size:10px;margin-left:8px">Sist analysert: ${savedFP.date}</span>`:''}
+    </div>
+    <div id="transfp-result" style="${savedFP?'':'display:none'}">
+      ${savedFP?`<div style="font-size:12px;color:var(--mut);margin-bottom:8px;line-height:1.6;font-style:italic">${esc(savedFP.result?.summary||'')}</div>
+      ${(savedFP.result?.patterns||[]).map(p=>`<div class="card-sm" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--txt)">${esc(p.pattern)}</span>
+          <span style="font-family:var(--fmono);font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid ${p.confidence==='high'?'var(--red)':'var(--yel)'};color:${p.confidence==='high'?'var(--red)':'var(--yel)'}">${p.confidence}</span>
+          <span class="dim" style="font-size:10px;margin-left:auto">${esc(p.frequency||'')}</span>
+        </div>
+        <div style="font-size:12px;color:var(--mut);margin-bottom:4px">${esc(p.description||'')}</div>
+        ${(p.examples||[]).slice(0,2).map(ex=>`<div class="error-quote">"${esc(ex)}"</div>`).join('')}
+        ${p.norwegian_target?`<div style="font-size:12px;color:var(--acc);margin-top:3px">→ ${esc(p.norwegian_target)}</div>`:''}
+      </div>`).join('')}`:''}
+    </div>
+    <div id="drill-panel" style="display:none;background:var(--surf);border:1px solid var(--bdr);padding:16px;margin-top:16px"></div>
+  `;
+  if(recent.length){
+    const dimLabels={innhold:'Innhold',tekstoppbygging:'Tekstoppb.',mangfold:'Mangfold',grammatikk:'Grammatikk',register:'Register'};
+    mkChart('ch-cat-dims',{type:'line',data:{labels:recent.map(s=>s.date.slice(5)),
+      datasets:dims.map((d,i)=>({label:dimLabels[d]||d,data:recent.map(s=>s.scores?.[d]||0),borderColor:dcols[i],backgroundColor:'transparent',tension:.3,pointRadius:2}))},
+      options:{...CO,
+        plugins:{...CO.plugins,tooltip:{...TT,mode:'index',intersect:false,callbacks:{
+          title:(items)=>{const s=recent[items[0].dataIndex];return s?`${s.date}  ·  ${s.word_count} ord`:'';},
+          label:(item)=>{const s=recent[item.dataIndex];const d=dims[item.datasetIndex];const v=s?.scores?.[d];return `${dimLabels[d]||d}: ${v!=null?v.toFixed(1):'—'}  (${scoreToLevel(v)})`;}
+        }}},
+        scales:{...CO.scales,y:{...CO.scales.y,min:1,max:6,ticks:cefrYTicks(),
+          title:{display:true,text:'Norskprøven (1–6)',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+    mkChart('ch-cat-err',{type:'line',data:{labels:recent.map(s=>s.date.slice(5)),
+      datasets:[{label:'Feil/100 ord',data:recent.map(s=>s.errors_per_100_words||0),borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,.07)',tension:.3,pointRadius:3}]},
+      options:{...CO,
+        plugins:{...CO.plugins,tooltip:{...TT,displayColors:false,callbacks:{
+          title:(items)=>{const s=recent[items[0].dataIndex];return s?`${s.date}  ·  ${s.word_count} ord`:'';},
+          label:(item)=>`${item.raw} feil per 100 ord`,
+          afterBody:(items)=>{const s=recent[items[0].dataIndex];if(!s)return[];const codes=[...new Set((s.errors||[]).map(e=>e.code))].slice(0,5);return codes.length?[`Koder: ${codes.join(', ')}`]:['Ingen feil flagget'];}
+        }}},
+        scales:{...CO.scales,y:{...CO.scales.y,min:0,
+          title:{display:true,text:'Feil per 100 ord  (lavere = bedre)',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+  }
+};
+
+RENDERERS.submit=function(){
+  const rawDraft=localStorage.getItem(LS_DRAFT)||'';
+  let draftObj={text:'',cat:'',prompt:'',frag:false};
+  try{const p=JSON.parse(rawDraft);if(p&&typeof p==='object'&&!Array.isArray(p))draftObj=p;}
+  catch{draftObj.text=rawDraft;}
+  document.getElementById('pg-submit').innerHTML=`
+    <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;margin-bottom:20px">Ny tekst</h1>
+    <div class="err-msg" id="err-submit"></div>
+    <div class="form-row">
+      <label class="form-lbl">Kategori</label>
+      <select id="sm-cat">${CATS.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}</select>
+    </div>
+    <div class="form-row">
+      <label class="form-lbl">Tittel (valgfritt)</label>
+      <input id="sm-title" type="text" placeholder="f.eks. Klimaessay #3">
+    </div>
+    <div class="form-row">
+      <label class="form-lbl">Oppgave (valgfritt)</label>
+      <input id="sm-prompt" type="text" placeholder="Skriv en kronikk om…">
+    </div>
+    <div class="form-row" id="source-row" style="display:none">
+      <label class="form-lbl">Kildetekst (Literary Response)</label>
+      <textarea id="sm-source" style="height:80px"></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-lbl" style="display:flex;justify-content:space-between">
+        <span>Tekst</span>
+        <span class="dim" id="wc-disp"></span>
+      </label>
+      <textarea id="sm-text" style="height:300px" placeholder="Skriv eller lim inn teksten her…">${esc(draftObj.text)}</textarea>
+    </div>
+    <div id="reg-preview" style="min-height:24px;margin-top:-8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center"></div>
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+      <label style="font-family:var(--fmono);font-size:10px;color:var(--mut);display:flex;align-items:center;gap:5px">
+        <input type="checkbox" id="sm-fragment"> FRAGMENT
+      </label>
+      <div>
+        <label class="form-lbl" for="sm-date">Dato (tom = i dag)</label>
+        <input id="sm-date" type="date" style="width:180px;font-size:13px">
+      </div>
+    </div>
+    <button class="btn pri" id="submit-btn" onclick="doAnalyse()">Analyser tekst</button>
+    <div class="loading" id="submit-loading" style="margin-top:14px">Analyserer (ANALYSE + EXAMINER + SHADOW parallelt)…</div>
+  `;
+  function saveDraft(){
+    localStorage.setItem(LS_DRAFT,JSON.stringify({
+      text:document.getElementById('sm-text')?.value||'',
+      cat:document.getElementById('sm-cat')?.value||'',
+      prompt:document.getElementById('sm-prompt')?.value||'',
+      frag:document.getElementById('sm-fragment')?.checked||false,
+    }));
+  }
+  const catEl=document.getElementById('sm-cat');
+  catEl?.addEventListener('change',e=>{
+    document.getElementById('source-row').style.display=e.target.value==='literary_response'?'block':'none';
+    saveDraft();
+  });
+  document.getElementById('sm-prompt')?.addEventListener('input',saveDraft);
+  document.getElementById('sm-fragment')?.addEventListener('change',saveDraft);
+  function updateRegPreview(text){
+    const rp=document.getElementById('reg-preview');if(!rp)return;
+    const sigs=getRegisterSignals(text||'').filter(s=>s.score<0);
+    if(!sigs.length){rp.innerHTML='';return;}
+    rp.innerHTML=`<span style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.05em;margin-right:3px">REG:</span>`+
+      sigs.map(({phrase,score})=>`<span title="${REG_ALTS[phrase]?.length?'→ '+REG_ALTS[phrase].slice(0,2).join(' / '):''}" style="font-family:var(--fmono);font-size:9px;padding:1px 6px;border-radius:3px;background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.3);color:var(--red);cursor:help">${phrase}</span>`).join('');
+  }
+  const ta=document.getElementById('sm-text');
+  ta?.addEventListener('input',()=>{
+    timerStart();
+    const wc=countWords(ta.value||'');
+    const el=document.getElementById('wc-disp');if(el)el.textContent=wc+' ord';
+    saveDraft();
+    updateRegPreview(ta.value);
+  });
+  // Restore category/prompt/fragment from saved draft
+  if(draftObj.cat&&catEl)catEl.value=draftObj.cat;
+  if(draftObj.cat==='literary_response')document.getElementById('source-row').style.display='block';
+  if(draftObj.prompt)document.getElementById('sm-prompt').value=draftObj.prompt;
+  if(draftObj.frag)document.getElementById('sm-fragment').checked=true;
+  if(draftObj.text){const el=document.getElementById('wc-disp');if(el)el.textContent=countWords(draftObj.text)+' ord';updateRegPreview(draftObj.text);}
+};
+
+RENDERERS.detail=function({id}={}){
+  const sub=loadSubs().find(s=>s.id===id);
+  const pg=document.getElementById('pg-detail');
+  if(!sub){pg.innerHTML='<div class="dim">Fant ikke innsendingen.</div>';return;}
+  const catLabel=CATS.find(c=>c.id===sub.category)?.label||sub.category;
+  const hasDelta=typeof sub.scores?.overall==='number'&&typeof sub.examiner_scores?.overall==='number'&&Math.abs(sub.scores.overall-sub.examiner_scores.overall)>0.4;
+  const meta=loadMeta();
+  const ctTargets=meta.complexity_targets||DEF_CT;
+  pg.innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+      <button class="btn sm" onclick="go('category',{cat:'${sub.category}'})">←</button>
+      <span class="mono">${fmtDate(sub.date)}</span>
+      <span class="pill acc">${catLabel}</span>
+      ${sub.is_fragment?'<span class="pill red">Fragment</span>':''}
+      ${sub.is_revision?'<span class="pill">Revisjon</span>':''}
+      ${sub.title?`<span style="font-family:var(--fmono);font-size:11px;font-weight:600">${esc(sub.title)}</span>`:''}
+      ${sub.prompt?`<span style="font-size:12px;color:var(--mut);font-style:italic">"${esc(sub.prompt)}"</span>`:''}
+      <span class="dim mono" style="margin-left:auto">${sub.word_count} ord${sub.words_per_minute?` · ${sub.words_per_minute} ord/min`:''}</span>
+    </div>
+    <div class="scores-row">
+      ${scoreBoxHtml('Innhold',sub.scores.innhold)}
+      ${scoreBoxHtml('Tekstoppb.',sub.scores.tekstoppbygging)}
+      ${scoreBoxHtml('Mangfold',sub.scores.mangfold)}
+      ${scoreBoxHtml('Grammatikk',sub.scores.grammatikk)}
+      ${scoreBoxHtml('Register',sub.scores.register)}
+      ${scoreBoxHtml('Totalt',sub.scores.overall,sub.percentile_rank!=null?sub.percentile_rank+'.' + ' persentil':'','Norskprøven-score = laveste av de 5 dimensjonene. Ikke gjennomsnittet.')}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px">
+      <button class="btn pri" onclick="genGhost('${sub.id}')" title="Stilforsterket utkast på høyt C1-nivå. C2 er ikke et norskprøven-utfall — dette er et stilforbilde, ikke et målnivå.">Stilutkast</button>
+      <button class="btn" onclick="openConverse()">Diskuter</button>
+      <button class="btn" onclick="reAnalyseSingle('${sub.id}')">Re-analyser</button>
+    </div>
+    ${hasDelta?`<div class="card-sm" style="margin-bottom:14px;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05)">
+      <span style="font-family:var(--fmono);font-size:9px;color:var(--yel);letter-spacing:.1em">EKSAMINATORDELTA</span>
+      <span style="font-size:12px;margin-left:10px" title="Delta viser strenghetsgap mellom to uavhengige eksaminatorvurderinger av svakeste dimensjon. Positiv delta = eksaminatoren tolket en dimensjon strengere enn primæranalysen.">Din score ${sub.scores.overall.toFixed(2)} · Eksaminatorscore ${sub.examiner_scores.overall.toFixed(2)} · Delta ${(sub.scores.overall-sub.examiner_scores.overall)>=0?'+':''}${(sub.scores.overall-sub.examiner_scores.overall).toFixed(2)}</span>
+    </div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+      <div>
+        <div class="sec-hdr">Styrker (${(sub.strengths||[]).length})</div>
+        ${(sub.strengths||[]).map(s=>`<div class="strength-item">
+          <span class="strength-code">${s.code}</span>
+          ${s.quote?`<div class="error-quote">"${esc(s.quote)}"</div>`:''}
+          <div style="font-size:12px">${esc(s.explanation||'')}</div>
+        </div>`).join('')||'<div class="dim" style="font-size:12px">Ingen styrker.</div>'}
+      </div>
+      <div>
+        <div class="sec-hdr">Feil (${(sub.errors||[]).length}) · ${sub.errors_per_100_words}/100 ord</div>
+        ${(sub.errors||[]).map(e=>{
+          const conf=ERRORS[e.code]?.conf||'high';
+          return `<div class="error-item">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="error-code ${conf==='contextual'?'ctx':conf==='interpretive'?'int':''}">${e.code}</span>
+              <span style="font-size:11px;color:var(--mut)">${ERRORS[e.code]?.label||''}</span>
+              ${conf!=='high'?'<span style="font-family:var(--fmono);font-size:8px;color:var(--yel)">⚠ kontekstuell</span>':''}
+            </div>
+            ${e.quote?`<div class="error-quote">"${esc(e.quote)}"</div>`:''}
+            <div style="font-size:12px;margin:3px 0">${esc(e.explanation||'')}</div>
+            ${e.suggestion?`<div style="font-size:12px;color:var(--acc)">→ ${esc(e.suggestion)}</div>`:''}
+            ${e.fossilised?`<div class="fossil-flag">⚠ Fossilisert form — sett tidligere</div>`:''}
+            <button class="btn sm" style="margin-top:5px" onclick='openDrill(${JSON.stringify(JSON.stringify({...e,_subId:sub.id}))})'>Drill</button>
+          </div>`;
+        }).join('')||'<div class="dim" style="font-size:12px">Ingen feil.</div>'}
+        <div class="sec-hdr" style="margin-top:16px">Kompleksitet</div>
+        ${cbarHtml('Setningslengde (ord)',sub.complexity?.mean_sentence_length,ctTargets.mean_sentence_length)}
+        ${cbarHtml('Leddsetningsrate',sub.complexity?.subordinate_clause_rate,ctTargets.subordinate_clause_rate)}
+        ${cbarHtml('Passivrate',sub.complexity?.passive_rate,ctTargets.passive_rate)}
+        ${cbarHtml('Nominalisering',sub.complexity?.nominalisation_rate,ctTargets.nominalisation_rate)}
+        <div class="sec-hdr">Register <span class="info-ico" title="Registerscore basert på ordvalg. Positive ord (formelle markører) bidrar positivt; negative ord (uformelle/talespråklige) trekker ned. Ord du ikke har brukt vises ikke.">ℹ</span></div>
+        ${regBarHtml(sub.register_score,sub.category)}
+        ${(()=>{const sigs=getRegisterSignals(sub.text||'');if(!sigs.length)return'';
+          const neg=sigs.filter(s=>s.score<0);const pos=sigs.filter(s=>s.score>0);
+          return neg.length?`<div style="margin-top:8px">
+            <div style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.06em;margin-bottom:5px">REGISTERSIGNALER I TEKSTEN</div>
+            ${neg.map(({phrase,score})=>`<div style="margin-bottom:5px;padding:4px 8px;background:rgba(192,57,43,.06);border-radius:4px;border-left:2px solid var(--red)">
+              <span style="font-family:var(--fmono);font-size:11px;font-weight:600">${esc(phrase)}</span>
+              <span style="font-family:var(--fmono);font-size:9px;color:var(--red);margin-left:5px">${score}</span>
+              ${REG_ALTS[phrase]?.length?`<div style="font-size:11px;color:var(--acc);margin-top:2px">→ ${REG_ALTS[phrase].slice(0,2).join(' / ')}</div>`:''}
+            </div>`).join('')}
+            ${pos.length?`<div style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.06em;margin:6px 0 4px">FORMELLE MARKØRER</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px">${pos.map(({phrase,score})=>`<span style="font-family:var(--fmono);font-size:10px;color:var(--acc);padding:1px 6px;border:1px solid var(--acc);border-radius:3px">${esc(phrase)} +${score}</span>`).join('')}</div>`:''}
+          </div>`:`${pos.length?`<div style="margin-top:8px">
+            <div style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.06em;margin-bottom:4px">FORMELLE MARKØRER</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px">${pos.map(({phrase,score})=>`<span style="font-family:var(--fmono);font-size:10px;color:var(--acc);padding:1px 6px;border:1px solid var(--acc);border-radius:3px">${esc(phrase)} +${score}</span>`).join('')}</div>
+          </div>`:''}`;})()}
+      </div>
+    </div>
+    ${sub.improvement_notes?`<div class="sec-hdr">Prioriteter</div>
+      <div class="card-sm" style="font-size:13px;font-style:italic;line-height:1.6;margin-bottom:16px">${esc(sub.improvement_notes)}</div>`:''}
+    ${!sub.cefr_analysis?`
+    <div class="sec-hdr">CEFR-vurdering</div>
+    <div id="cefr-panel" style="margin-bottom:16px">
+      <button id="cefr-btn" class="btn sm" onclick="genCefr('${sub.id}')">Generer CEFR-analyse</button>
+    </div>`:''}
+    ${sub.cefr_analysis?`
+    <div class="sec-hdr">CEFR-vurdering</div>
+    <div class="card-sm" style="margin-bottom:16px">
+      <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          ${Object.entries(sub.cefr_analysis.dimension_levels||{}).map(([dim,lvl])=>`
+            <div style="text-align:center">
+              <div style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px">${dim.slice(0,4)}</div>
+              <div style="font-family:var(--fmono);font-size:10px;font-weight:700;color:${cefrColor(lvl)};border:1px solid ${cefrColor(lvl)};padding:2px 6px;border-radius:4px">${lvl}</div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-left:auto;text-align:center;border-left:1px solid var(--bdr);padding-left:16px" title="CEFR-nivå beregnet fra norskprøven-score (laveste dimensjon)">
+          <div style="font-family:var(--fmono);font-size:8px;color:var(--mut);letter-spacing:.05em;margin-bottom:3px">TOTALT</div>
+          <div style="font-family:var(--fmono);font-size:18px;font-weight:700;color:${cefrColor(scoreToLevel(sub.scores?.overall))}">${scoreToLevel(sub.scores?.overall)}</div>
+        </div>
+      </div>
+      ${sub.cefr_analysis.can_do?`<div style="font-size:12px;line-height:1.65;margin-bottom:7px"><span style="font-family:var(--fmono);font-size:8px;font-weight:600;color:var(--acc);letter-spacing:.06em;margin-right:6px">KAN</span>${esc(sub.cefr_analysis.can_do)}</div>`:''}
+      ${sub.cefr_analysis.gap_to_b2?`<div style="font-size:12px;line-height:1.65;margin-bottom:7px"><span style="font-family:var(--fmono);font-size:8px;font-weight:600;color:#9a7820;letter-spacing:.06em;margin-right:6px">→ B2</span>${esc(sub.cefr_analysis.gap_to_b2)}</div>`:''}
+      ${sub.cefr_analysis.gap_to_c1?`<div style="font-size:12px;line-height:1.65;margin-bottom:7px"><span style="font-family:var(--fmono);font-size:8px;font-weight:600;color:#c8850a;letter-spacing:.06em;margin-right:6px">→ C1</span>${esc(sub.cefr_analysis.gap_to_c1)}</div>`:''}
+      ${sub.cefr_analysis.norskproven_note?`<div style="font-size:11px;line-height:1.65;color:var(--mut)"><span style="font-family:var(--fmono);font-size:8px;font-weight:600;letter-spacing:.06em;margin-right:6px">NORSKPRØVEN</span>${esc(sub.cefr_analysis.norskproven_note)}</div>`:''}
+    </div>`:''}
+    ${calibrationHtml(sub.scores?.overall)}
+    <div class="sec-hdr">Skyggeutkast</div>
+    <div class="shadow-draft">${esc(sub.shadow_draft||'Ikke tilgjengelig.')}</div>
+    <div class="sec-hdr">Annotert tekst</div>
+    <div class="card text-annotated">${annotateText(sub.text,sub.errors||[])}</div>
+    <div class="sec-hdr">Handlinger</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn pri" onclick="genGhost('${sub.id}')" title="Stilforsterket utkast på høyt C1-nivå. C2 er ikke et norskprøven-utfall — dette er et stilforbilde, ikke et målnivå.">Stilutkast</button>
+      <button class="btn" onclick="openConverse()">Diskuter</button>
+      <button class="btn" id="reanalyse-btn" onclick="reAnalyseSingle('${sub.id}')">Re-analyser</button>
+    </div>
+    <div id="ghost-panel" style="display:none">
+      <div class="sec-hdr">Stilutkast <span class="info-ico" title="Teksten omskrevet med høy C1-stil. C2 er ikke et norskprøven-utfall — bruk dette som et stilforbilde, ikke et målnivå.">ℹ</span></div>
+      <div id="ghost-text" class="shadow-draft" style="border-left-color:var(--acc)">Genererer…</div>
+    </div>
+    <div id="converse-panel" style="display:none">
+      <div class="sec-hdr">Diskusjon (<span id="conv-turns">0</span>/8 turer)</div>
+      <div id="converse-msgs" style="margin-bottom:10px;max-height:320px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px">
+        <input id="converse-input" type="text" placeholder="Still et spørsmål…" style="flex:1"
+          onkeydown="if(event.key==='Enter')sendConverse('${sub.id}')">
+        <button class="btn pri sm" onclick="sendConverse('${sub.id}')">Send</button>
+      </div>
+    </div>
+    <div id="drill-panel" style="display:none;background:var(--surf);border:1px solid var(--bdr);padding:16px;margin-top:16px"></div>
+    ${(sub.vocab_observations||[]).length?`
+      <div class="sec-hdr">Vokabularobservasjoner</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        ${sub.vocab_observations.map(v=>`<div class="card-sm" style="min-width:180px">
+          <span class="pill ${v.status==='deployed'?'acc':'red'}">${v.status}</span>
+          <strong style="font-family:var(--fmono);font-size:12px">${esc(v.item)}</strong>
+          <div style="font-size:11px;color:var(--mut);margin-top:3px">${esc(v.note||'')}</div>
+        </div>`).join('')}
+      </div>`:''}
+  `;
+};
+
+RENDERERS.stats=function(){
+  const pg=document.getElementById('pg-stats');
+  const primary=loadSubs().filter(s=>!s.is_fragment&&!s.is_revision);
+  if(primary.length<2){
+    pg.innerHTML=`<div style="padding:48px 0;color:var(--mut);font-family:var(--fmono);font-size:12px">Trenger minst 2 innsendinger for statistikk.</div>`;
+    return;
+  }
+  const allSorted=primary.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted=_statsCatFilter?allSorted.filter(s=>s.category===_statsCatFilter):allSorted;
+  const availableCats=[...new Set(allSorted.map(s=>s.category))].map(id=>CATS.find(c=>c.id===id)).filter(Boolean);
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const dimLabels={innhold:'Innhold',tekstoppbygging:'Tekstoppb.',mangfold:'Mangfold',grammatikk:'Grammatikk',register:'Register'};
+  const dimColors=['#2e9b62','#2e6fb0','#c8850a','#9a3d9a','#c0392b'];
+  const labels=sorted.map(s=>s.date.slice(5));
+
+  // Zone 2 — error table data
+  const errMeta={};
+  for(const s of sorted){
+    for(const e of (s.errors||[])){
+      if(!errMeta[e.code])errMeta[e.code]={count:0,cats:new Set(),first:s.date,last:s.date,fossilised:0,label:ERRORS[e.code]?.label||''};
+      errMeta[e.code].count++;
+      errMeta[e.code].cats.add(s.category);
+      if(s.date>errMeta[e.code].last)errMeta[e.code].last=s.date;
+      if(e.fossilised)errMeta[e.code].fossilised++;
+    }
+  }
+  const sysErrCodes=new Set(computeSystemicErrors(primary).map(x=>x.code));
+  const recent5Codes=new Set(sorted.slice(-5).flatMap(s=>(s.errors||[]).map(e=>e.code)));
+  const errRowsAll=Object.entries(errMeta).sort((a,b)=>{
+    const fa=a[1].fossilised>0?2:sysErrCodes.has(a[0])?1:0;
+    const fb=b[1].fossilised>0?2:sysErrCodes.has(b[0])?1:0;
+    return fb!==fa?fb-fa:b[1].count-a[1].count;
+  });
+  const errRows=_statsErrFilter?errRowsAll.filter(([code])=>recent5Codes.has(code)):errRowsAll;
+  const errDetails={};
+  for(const [code] of errRows){
+    errDetails[code]=[];
+    for(const s of sorted){
+      const matches=(s.errors||[]).filter(e=>e.code===code);
+      for(const e of matches) errDetails[code].push({quote:e.quote||'',src:s.title||CATS.find(c=>c.id===s.category)?.label||s.category});
+    }
+  }
+
+  // Zone 3 — complexity data
+  const hasComplexity=sorted.some(s=>s.complexity);
+  const cmpxKeys=['mean_sentence_length','subordinate_clause_rate','passive_rate','nominalisation_rate'];
+  const cmpxLabels={mean_sentence_length:'Setningslengde (gj.snitt ord)',subordinate_clause_rate:'Leddsetningsrate',passive_rate:'Passivrate',nominalisation_rate:'Nominaliseringsrate'};
+  const cmpxColors=['#2e9b62','#2e6fb0','#c8850a','#9a3d9a'];
+
+  // Zone 4 — examiner delta (only subs with examiner scores)
+  const withExam=sorted.filter(s=>s.examiner_scores);
+  const examDeltaMeans=dims.map(d=>{
+    if(!withExam.length)return 0;
+    return +(withExam.reduce((a,s)=>a+((s.scores?.[d]||0)-(s.examiner_scores?.[d]||0)),0)/withExam.length).toFixed(2);
+  });
+
+  // Zone 5 — per-dim forecasts
+  const lastSub=sorted[sorted.length-1];
+  const dimForecasts=dims.map(d=>({dim:d,fc:forecastC1(sorted,d),fcB2:(lastSub?.scores?.[d]||0)<3.0?forecastB2(sorted,d):null}));
+
+  pg.innerHTML=`
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px">
+      <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;letter-spacing:.08em">Statistikk</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button onclick="toggleCefr()" style="font-family:var(--fmono);font-size:9px;letter-spacing:.05em;padding:3px 10px;border-radius:12px;border:1px solid var(--bdr);background:${cefrMode?'var(--acc)':'transparent'};color:${cefrMode?'#fff':'var(--mut)'};cursor:pointer">${cefrMode?'CEFR':'1–6'}</button>
+        <span class="dim mono">${sorted.length} innsendinger</span>
+      </div>
+    </div>
+
+    <!-- Zone 1: Dimension trajectories -->
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+      <div class="sec-hdr" style="margin-bottom:0">Dimensjonstrender <span class="info-ico" title="Score per dimensjon over tid. Solid linje = glidende gjennomsnitt (3). Grønn strek = C1 (4.0).">ℹ</span></div>
+      ${availableCats.map(c=>{const active=_statsCatFilter===c.id;return`<button onclick="toggleStatsCat('${c.id}')" style="font-family:var(--fmono);font-size:9px;letter-spacing:.04em;padding:2px 8px;border-radius:10px;border:1px solid ${active?'var(--acc)':'var(--bdr)'};background:${active?'var(--acc)':'transparent'};color:${active?'#fff':'var(--mut)'};cursor:pointer">${c.label.split(' ')[0]}</button>`;}).join('')}
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="chart-wrap" style="height:220px"><canvas id="ch-dims"></canvas></div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px">
+        ${dims.map((d,i)=>`<span style="font-family:var(--fmono);font-size:10px;display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none" onclick="(function(el){const ch=_charts['ch-dims'];if(!ch)return;const m=ch.getDatasetMeta(${i});m.hidden=!m.hidden;ch.update();el.style.opacity=m.hidden?'0.3':'1';})(this)"><span style="width:18px;height:3px;background:${dimColors[i]};display:inline-block;border-radius:2px"></span>${dimLabels[d]}</span>`).join('')}
+      </div>
+    </div>
+
+    <!-- Zone 2: Error analysis -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div class="sec-hdr" style="margin-bottom:0">Feilanalyse <span class="info-ico" title="Alle feilkoder registrert på tvers av innsendinger. Rangert etter alvorlighet. FOSSILISERT = gjentatt feil med fossilised-flagg; SYSTEMISK = går igjen i ≥2 sjangre.">ℹ</span></div>
+      <button onclick="toggleErrFilter()" style="font-family:var(--fmono);font-size:9px;letter-spacing:.05em;padding:2px 8px;border-radius:10px;border:1px solid ${_statsErrFilter?'var(--acc)':'var(--bdr)'};background:${_statsErrFilter?'var(--acc)':'transparent'};color:${_statsErrFilter?'#fff':'var(--mut)'};cursor:pointer" title="Filtrer til feil sett i siste 5 innsendinger">Aktive</button>
+    </div>
+    <div class="card" style="margin-bottom:16px;overflow-x:auto">
+      <table class="tbl" style="min-width:640px">
+        <thead><tr>
+          <th>Kode</th><th>Beskrivelse</th><th>Merke</th><th>Sjangre</th><th>Antall</th><th>Første</th><th>Siste</th><th>Trend</th>
+        </tr></thead>
+        <tbody>
+          ${errRows.map(([code,m])=>{
+            const badge=m.fossilised>0?`<span style="font-family:var(--fmono);font-size:8px;background:var(--red);color:#fff;padding:1px 5px;border-radius:3px">FOSSILISERT</span>`:sysErrCodes.has(code)?`<span style="font-family:var(--fmono);font-size:8px;background:var(--yel);color:#fff;padding:1px 5px;border-radius:3px">SYSTEMISK</span>`:'';
+            const rates=sorted.slice(-10).map(s=>{const cnt=(s.errors||[]).filter(e=>e.code===code).length;return+(cnt/Math.max(s.word_count||200,1)*100).toFixed(2);});
+            const catStr=[...m.cats].map(c=>CATS.find(x=>x.id===c)?.label.split(' ')[0]||c).join(', ');
+            const detailHtml=(errDetails[code]||[]).map(({quote,src})=>{
+                return`<div style="font-size:10px;color:var(--txt);padding:2px 0;display:flex;gap:8px"><span style="font-family:var(--fmono);font-size:10px;color:var(--red);flex-shrink:0">"${esc(quote)}"</span><span style="font-size:9px;color:var(--mut);align-self:center">${esc(src)}</span></div>`;
+              }).join('');
+            return`<tr style="cursor:pointer" onclick="toggleErrRow('${code}')">
+              <td style="font-family:var(--fmono);font-size:11px;font-weight:700;color:${m.fossilised>0?'var(--red)':sysErrCodes.has(code)?'var(--yel)':'var(--txt)'}"><span id="err-toggle-${code}" style="font-size:8px;color:var(--mut);margin-right:5px;display:inline-block;width:8px">▶</span>${code}</td>
+              <td style="font-size:11px;color:var(--mut)">${m.label}</td>
+              <td>${badge}</td>
+              <td style="font-size:10px;color:var(--mut)">${catStr}</td>
+              <td style="font-family:var(--fmono);font-size:11px;text-align:center">${m.count}</td>
+              <td style="font-family:var(--fmono);font-size:10px;color:var(--mut)">${m.first.slice(5)}</td>
+              <td style="font-family:var(--fmono);font-size:10px;color:var(--mut)">${m.last.slice(5)}</td>
+              <td onclick="event.stopPropagation();openErrChart('${code}')" style="cursor:pointer" title="Klikk for fullskala">${sparklineSvg(rates,56,16)}</td>
+            </tr>
+            <tr id="err-detail-${code}" style="display:none">
+              <td colspan="8" style="padding:6px 0 10px 24px;background:var(--surf);border-bottom:1px solid var(--bdr)">
+                ${detailHtml}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Zone 3: Vocabulary & complexity -->
+    ${hasComplexity?`
+    <div class="sec-hdr">Vokabular og kompleksitet <span class="info-ico" title="Kompleksitetsmål over tid. Stigende kurver for leddsetningsrate og nominaliseringsrate er positive tegn for C1. Svært lange setninger kan være negativt (mangel på kontroll).">ℹ</span></div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px">Setningslengde</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="ch-cmpx-len"></canvas></div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <span style="font-family:var(--fmono);font-size:10px;display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none" onclick="(function(el){const ch=_charts['ch-cmpx-len'];if(!ch)return;const m=ch.getDatasetMeta(0);m.hidden=!m.hidden;ch.update();el.style.opacity=m.hidden?'0.3':'1';})(this)"><span style="width:18px;height:3px;background:${cmpxColors[0]};display:inline-block;border-radius:2px"></span>${cmpxLabels[cmpxKeys[0]]}</span>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px">Kompleksitetsrater</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="ch-cmpx-rates"></canvas></div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">
+        ${cmpxKeys.slice(1).map((k,i)=>`<span style="font-family:var(--fmono);font-size:10px;display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none" onclick="(function(el){const ch=_charts['ch-cmpx-rates'];if(!ch)return;const m=ch.getDatasetMeta(${i});m.hidden=!m.hidden;ch.update();el.style.opacity=m.hidden?'0.3':'1';})(this)"><span style="width:18px;height:3px;background:${cmpxColors[i+1]};display:inline-block;border-radius:2px"></span>${cmpxLabels[k]}</span>`).join('')}
+      </div>
+    </div>`:''}
+
+    <!-- Zone 4: Examiner calibration -->
+    ${withExam.length>=2?`
+    <div class="sec-hdr">Eksaminatorkalibrering <span class="info-ico" title="Gjennomsnittlig delta (din score − eksaminatorscore) per dimensjon. Grønn = AI er strengere enn eksaminatoren (du trener mot høy standard). Gul = eksaminatoren er strengere (pass på).">ℹ</span></div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="margin-bottom:10px;font-family:var(--fmono);font-size:10px;color:var(--mut)">Basert på ${withExam.length} innsending${withExam.length!==1?'er':''} med eksaminatorscore. Positiv delta (grønn) = AI er strengere enn eksaminatoren — du trener mot høy standard.</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="ch-exam"></canvas></div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:12px">
+        ${dims.map((d,i)=>{const delta=examDeltaMeans[i];return`<div style="font-family:var(--fmono);font-size:11px"><span style="color:var(--mut)">${dimLabels[d]}:</span> <span style="color:${delta>0?'var(--acc)':delta<0?'var(--yel)':'var(--txt)'};font-weight:600">${delta>=0?'+':''}${delta}</span></div>`;}).join('')}
+      </div>
+    </div>`:''}
+
+    <!-- Zone 5: Per-dimension forecasts -->
+    <div class="sec-hdr">Per-dimensjon prognose <span class="info-ico" title="Estimert dato for C1 (≥4.0) per dimensjon basert på lineær regresjon av siste 10 innsendinger.">ℹ</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px">
+      ${dimForecasts.map(({dim,fc,fcB2},i)=>{
+        let body;
+        if(!fc)body=`<div style="color:var(--mut);font-size:11px;font-family:var(--fmono)">${sorted.length<4?'For lite data':'Synkende eller ingen trend'}</div>`;
+        else if(fc.atC1)body=`<div style="color:var(--acc);font-family:var(--fmono);font-size:11px;font-weight:700">Allerede C1 (${fc.current.toFixed(2)})</div>`;
+        else if(fc.plateau)body=`<div style="color:var(--yel);font-family:var(--fmono);font-size:11px;font-weight:700">Platå — ${fc.gap} igjen</div><div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:2px">Nå: ${fc.current.toFixed(2)}</div>`;
+        else{
+          body=`<div style="font-family:var(--fmono);font-size:13px;font-weight:700;color:var(--acc)">~${fc.stepsAway} innlev.</div>
+            <div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:2px">Nå: ${fc.current.toFixed(2)} · +${fc.slope.toFixed(3)}/innlev.</div>`;
+        }
+        let b2Sec='';
+        if(fcB2!==null){
+          let b2Body;
+          if(!fcB2)b2Body=`<div style="color:var(--mut);font-size:10px;font-family:var(--fmono)">Synkende eller ingen trend</div>`;
+          else if(fcB2.atC1)b2Body=`<div style="color:#2e6fb0;font-family:var(--fmono);font-size:11px;font-weight:700">Allerede B2 (${fcB2.current.toFixed(2)})</div>`;
+          else if(fcB2.plateau)b2Body=`<div style="color:var(--yel);font-family:var(--fmono);font-size:11px;font-weight:700">Platå — ${fcB2.gap} igjen</div><div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:2px">Nå: ${fcB2.current.toFixed(2)}</div>`;
+          else b2Body=`<div style="font-family:var(--fmono);font-size:13px;font-weight:700;color:#2e6fb0">~${fcB2.stepsAway} innlev.</div>
+            <div style="font-family:var(--fmono);font-size:10px;color:var(--mut);margin-top:2px">Nå: ${fcB2.current.toFixed(2)} · +${fcB2.slope.toFixed(3)}/innlev.</div>`;
+          b2Sec=`<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--bdr)">
+            <div style="font-family:var(--fmono);font-size:8px;color:#2e6fb0;letter-spacing:.04em;margin-bottom:3px">B2</div>
+            ${b2Body}
+          </div>
+          <div style="font-family:var(--fmono);font-size:8px;color:var(--acc);letter-spacing:.04em;margin-bottom:3px">C1</div>`;
+        }
+        return`<div class="card">
+          <div style="font-family:var(--fmono);font-size:9px;font-weight:700;color:${dimColors[i]};letter-spacing:.05em;margin-bottom:6px;text-transform:uppercase">${dimLabels[dim]}</div>
+          ${b2Sec}${body}
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Zone 1 chart
+  const _c1PluginS={
+    id:'c1shadeS',
+    beforeDraw(chart){
+      const{ctx,chartArea,scales}=chart;if(!chartArea||!scales.y)return;
+      const yC1=scales.y.getPixelForValue(4.0);
+      const yB2=scales.y.getPixelForValue(3.0);
+      ctx.save();
+      ctx.fillStyle='rgba(46,155,98,.05)';
+      ctx.fillRect(chartArea.left,chartArea.top,chartArea.width,Math.max(0,yC1-chartArea.top));
+      ctx.lineWidth=1;ctx.setLineDash([4,3]);
+      ctx.strokeStyle='rgba(46,155,98,.35)';
+      ctx.beginPath();ctx.moveTo(chartArea.left,yC1);ctx.lineTo(chartArea.right,yC1);ctx.stroke();
+      ctx.strokeStyle='rgba(46,111,176,.4)';
+      ctx.beginPath();ctx.moveTo(chartArea.left,yB2);ctx.lineTo(chartArea.right,yB2);ctx.stroke();
+      ctx.restore();
+    }
+  };
+  mkChart('ch-dims',{type:'line',plugins:[_c1PluginS],
+    data:{labels,datasets:dims.map((d,i)=>({
+      label:dimLabels[d],
+      data:rollingMean(sorted.map(s=>s.scores?.[d]||0),3),
+      borderColor:dimColors[i],backgroundColor:'transparent',
+      tension:.35,pointRadius:0,borderWidth:2,
+    }))},
+    options:{...CO,plugins:{...CO.plugins,
+      legend:{display:false},
+      tooltip:{...TT,mode:'index',intersect:false,callbacks:{
+        title:(items)=>{const s=sorted[items[0].dataIndex];return s?`${s.date}  ·  ${CATS.find(c=>c.id===s.category)?.label||s.category}`:'';},
+        label:(item)=>`${item.dataset.label}: ${item.raw.toFixed(2)}  (${scoreToLevel(item.raw)})`,
+      }}},
+    scales:{...CO.scales,y:{...CO.scales.y,min:1,max:5,ticks:cefrYTicks(),
+      title:{display:true,text:'Score',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+
+  // Zone 3 charts
+  if(hasComplexity){
+    const cmpxTooltip={...TT,mode:'index',intersect:false,callbacks:{
+      title:(items)=>{const s=sorted[items[0].dataIndex];return s?s.date:'';},
+      label:(item)=>item.raw!=null?`${item.dataset.label}: ${item.raw.toFixed?item.raw.toFixed(2):item.raw}`:'',
+    }};
+    mkChart('ch-cmpx-len',{type:'line',
+      data:{labels,datasets:[{
+        label:cmpxLabels[cmpxKeys[0]],
+        data:sorted.map(s=>s.complexity?.[cmpxKeys[0]]??null),
+        borderColor:cmpxColors[0],backgroundColor:'transparent',
+        tension:.3,pointRadius:2,borderWidth:2,spanGaps:true,
+      }]},
+      options:{...CO,plugins:{...CO.plugins,legend:{display:false},tooltip:{...cmpxTooltip}},
+      scales:{...CO.scales,y:{...CO.scales.y,
+        title:{display:true,text:'Ord',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+    mkChart('ch-cmpx-rates',{type:'line',
+      data:{labels,datasets:cmpxKeys.slice(1).map((k,i)=>({
+        label:cmpxLabels[k],
+        data:sorted.map(s=>s.complexity?.[k]??null),
+        borderColor:cmpxColors[i+1],backgroundColor:'transparent',
+        tension:.3,pointRadius:2,borderWidth:2,spanGaps:true,
+      }))},
+      options:{...CO,plugins:{...CO.plugins,legend:{display:false},tooltip:{...cmpxTooltip}},
+      scales:{...CO.scales,y:{...CO.scales.y,
+        title:{display:true,text:'Rate (0–1)',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}}}}});
+  }
+
+  // Zone 4 chart
+  if(withExam.length>=2){
+    mkChart('ch-exam',{type:'bar',
+      data:{
+        labels:dims.map(d=>dimLabels[d]),
+        datasets:[{
+          label:'Delta (primær − eksaminatorscore)',
+          data:examDeltaMeans,
+          backgroundColor:examDeltaMeans.map(v=>v>0.05?'rgba(46,155,98,.55)':v<-0.05?'rgba(200,133,10,.55)':'rgba(120,120,120,.35)'),
+          borderColor:examDeltaMeans.map(v=>v>0.05?'#2e9b62':v<-0.05?'#c8850a':'#888'),
+          borderWidth:1,borderRadius:4,
+        }],
+      },
+      options:{...CO,plugins:{...CO.plugins,legend:{display:false},tooltip:{...TT,displayColors:false,callbacks:{
+        title:(items)=>dims.map(d=>dimLabels[d])[items[0].dataIndex]||'',
+        label:(item)=>{const v=item.raw;return`Delta: ${v>=0?'+':''}${v} (${v>0.1?'primær strengere':v<-0.1?'eksaminatør strengere':'tilnærmet lik'})`;}
+      }}},
+      scales:{...CO.scales,
+        y:{...CO.scales.y,title:{display:true,text:'Delta',color:'#7a8e6e',font:{size:9,family:"'IBM Plex Mono',monospace"}}},
+        x:{...CO.scales.x},
+      }}});
+  }
+};
+
+RENDERERS.settings=function(){
+  const meta=loadMeta();
+  const ct=meta.complexity_targets||DEF_CT;
+  const ctLabels={mean_sentence_length:'Setningslengde (gj.snitt ord)',subordinate_clause_rate:'Leddsetningsrate',passive_rate:'Passivrate',nominalisation_rate:'Nominaliseringsrate'};
+  document.getElementById('pg-settings').innerHTML=`
+    <h1 style="font-family:var(--fmono);font-size:16px;font-weight:700;margin-bottom:20px">Innstillinger</h1>
+    <div class="sec-hdr">API-status</div>
+    <div id="api-status" class="card-sm dim">Sjekker…</div>
+    <div class="sec-hdr">Kompleksitetsmål (min / maks)</div>
+    <div class="card" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+      ${Object.entries(ct).map(([k,v])=>`<div>
+        <div class="form-lbl">${ctLabels[k]||k}</div>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="ct-${k}-min" value="${v.min}" step="0.01" style="width:80px" placeholder="min">
+          <input type="number" id="ct-${k}-max" value="${v.max}" step="0.01" style="width:80px" placeholder="maks">
+        </div></div>`).join('')}
+    </div>
+    <div class="err-msg" id="ct-msg"></div>
+    <button id="ct-save-btn" class="btn pri sm" style="margin-top:8px" onclick="saveCT()">Lagre mål</button>
+    <div class="sec-hdr">Delt vokabular</div>
+    <div id="sv-status" class="card-sm dim">Laster…</div>
+    <div class="sec-hdr">Nylige vokabularobservasjoner <span class="info-ico" title="Ord fra de siste analysene som sendes med i nye analyseforespørsler. Hentes fra serveren ved oppstart.">ℹ</span></div>
+    <div id="recent-vocab-panel" class="card-sm dim" style="font-size:12px;line-height:1.6">${esc(loadMeta().recent_vocab||'Ingen observasjoner ennå.')}</div>
+    <button class="btn danger sm" style="margin-top:6px" onclick="const m=loadMeta();delete m.recent_vocab;saveMeta(m);RENDERERS.settings()">Tøm lokal kopi</button>
+    <div class="sec-hdr">Data</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn sm" onclick="exportData()">Last ned backup</button>
+      <button class="btn sm" onclick="importData()">Importer backup</button>
+    </div>
+    <button class="btn danger sm" onclick="if(confirm('Slett ALL data i localStorage?')){localStorage.clear();go('dashboard')}">Slett all data</button>
+  `;
+  fetch('/api/status').then(r=>r.json()).then(d=>{
+    const el=document.getElementById('api-status');
+    if(el)el.innerHTML=d.ok?'<span style="color:var(--acc)">✓ API-nøkkel satt</span>':'<span style="color:var(--red)">✗ ANTHROPIC_API_KEY ikke satt i .env</span>';
+  }).catch(()=>{});
+  fetch('/api/shared-vocab').then(r=>r.json()).then(d=>{
+    const el=document.getElementById('sv-status');
+    if(el)el.textContent=`${(d.observations||[]).length} observasjoner · ${(d.recent_vocab||[]).length} nylige ord`;
+  }).catch(()=>{});
+};
+function saveCT(){
+  const keys=Object.keys(DEF_CT);const ct={};
+  for(const k of keys){
+    const min=+document.getElementById(`ct-${k}-min`)?.value;
+    const max=+document.getElementById(`ct-${k}-max`)?.value;
+    if(isNaN(min)||isNaN(max)){showMsg('ct-msg','Ugyldige verdier — kontroller at alle felt er fylt inn.');return;}
+    if(min>=max){showMsg('ct-msg','Min må være lavere enn maks for alle mål.');return;}
+    ct[k]={min,max};
+  }
+  const meta=loadMeta();meta.complexity_targets=ct;saveMeta(meta);
+  const btn=document.getElementById('ct-save-btn');
+  if(btn){btn.textContent='Lagret ✓';setTimeout(()=>{btn.textContent='Lagre mål';},2000);}
+  clearMsg('ct-msg');
+}
+
+function exportData(){
+  const data={version:1,exported:new Date().toISOString(),sm_submissions:loadSubs(),sm_meta:loadMeta()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`skrivemaskin-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();URL.revokeObjectURL(a.href);
+}
+function importData(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const data=JSON.parse(ev.target.result);
+        if(!Array.isArray(data.sm_submissions)||typeof data.sm_meta!=='object')throw new Error('Ugyldig backup-fil');
+        const sample=data.sm_submissions[0];
+        if(sample&&(!sample.id||!sample.date||!sample.scores||!sample.text))throw new Error('Backup-data har ugyldig innsendingsstruktur');
+        const dateStr=data.exported?data.exported.slice(0,10):'ukjent dato';
+        if(!confirm(`Importer ${data.sm_submissions.length} innsendinger fra backup (${dateStr})?\n\nEksisterende innsendinger beholdes — backup-data legges til og overskriver ved ID-konflikt.`))return;
+        const existing=loadSubs();
+        const newIds=new Set(data.sm_submissions.map(s=>s.id));
+        const merged=[...existing.filter(s=>!newIds.has(s.id)),...data.sm_submissions];
+        saveSubs(merged);
+        saveMeta({...loadMeta(),...data.sm_meta});
+        alert(`Import fullført: ${merged.length} innsendinger totalt.`);
+        go('dashboard');
+      }catch(err){alert('Import feilet: '+err.message);}
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+// ══ ON-DEMAND ═════════════════════════════════════════════════════
+async function genCefr(id){
+  const subs=loadSubs();
+  const sub=subs.find(s=>s.id===id);if(!sub)return;
+  const btn=document.getElementById('cefr-btn');
+  const panel=document.getElementById('cefr-panel');
+  if(btn)btn.disabled=true;
+  if(panel)panel.innerHTML='<div style="font-size:12px;color:var(--mut)">Analyserer…</div>';
+  const scoreCtx=Object.entries(sub.scores||{}).filter(([k])=>k!=='overall').map(([k,v])=>`${k}: ${v}`).join(', ');
+  const sys=`You are a Norwegian SLA specialist. Given a Norwegian text and its norskprøven scores (1–6 scale where 2=B1, 3=B2, 4=C1), provide a CEFR analysis. norskprøven does not validate C2 as an outcome; only award overall_level "C2" for writing that clearly and consistently surpasses C1 across all dimensions.
+B2 written production: clear, detailed text on a wide range of subjects; synthesises information; viewpoint with supporting arguments.
+C1 written production: clear, well-structured text on complex subjects; controlled use of organisational patterns; wide range of connectors; consistent register.
+Return ONLY JSON: {"overall_level":"B2","dimension_levels":{"innhold":"B2","tekstoppbygging":"B2","mangfold":"B2","grammatikk":"B2","register":"C1"},"can_do":"One sentence on what is demonstrably produced at this level","gap_to_b2":"One sentence on what is missing for B2 on any sub-B2 dimensions (omit if all dimensions are B2 or above)","gap_to_c1":"One sentence per dimension below C1 on what specifically is missing for C1 (keep each sentence under 25 words)","norskproven_note":"What a norskprøven examiner would need to see to award C1 overall"}`;
+  try{
+    const raw=await callClaude(sys,[{role:'user',content:`Scores: ${scoreCtx}\n\nText:\n${sub.text}`}],S,1000,0,'CEFR-analyse');
+    const result=parseJSON(raw);
+    sub.cefr_analysis=result;
+    saveSubs(subs);
+    RENDERERS.detail({id});
+  }catch(err){
+    if(panel)panel.innerHTML=`<div style="font-size:12px;color:#c0392b">Feil: ${esc(err.message)}</div>`;
+    if(btn)btn.disabled=false;
+  }
+}
+
+async function genGhost(id){
+  if(!confirm('Generere stilutkast (høy C1-stil)? Dette bruker én Sonnet-forespørsel.'))return;
+  const sub=loadSubs().find(s=>s.id===id);if(!sub)return;
+  const p=document.getElementById('ghost-panel'),t=document.getElementById('ghost-text');
+  if(!p||!t)return;
+  p.style.display='block';t.textContent='Genererer…';
+  try{const raw=await callClaude(GHOST_SYS,[{role:'user',content:sub.text}],S,1500,0,'Ghostwrite');t.textContent=raw;}
+  catch(err){t.textContent='Feil: '+err.message;}
+}
+async function genTranslationFingerprint(cat){
+  const subs=loadSubs().filter(s=>s.category===cat&&!s.is_fragment&&!s.is_revision);
+  if(subs.length<5){alert('Trenger ≥5 innsendinger i denne kategorien for mønsteranalyse.');return;}
+  const el=document.getElementById('transfp-result');const btn=document.getElementById('transfp-btn');
+  if(!el)return;
+  if(btn)btn.disabled=true;
+  el.style.display='block';el.innerHTML='<div style="font-size:12px;color:var(--mut)">Analyserer oversettelsesmønstre (Sonnet)…</div>';
+  const texts=subs.slice(-8).map((s,i)=>`Tekst ${i+1} (${s.date}):\n${s.text}`).join('\n\n---\n\n');
+  try{
+    const raw=await callClaude(TRANSFP_SYS,[{role:'user',content:texts}],S,900,0,'L1-mønstre');
+    const result=parseJSON(raw);
+    const meta=loadMeta();
+    if(!meta.translation_fingerprints)meta.translation_fingerprints={};
+    meta.translation_fingerprints[cat]={date:today(),result};saveMeta(meta);
+    const confColor=c=>c==='high'?'var(--red)':'var(--yel)';
+    el.innerHTML=`
+      <div style="font-size:12px;color:var(--mut);margin-bottom:8px;line-height:1.6;font-style:italic">${esc(result.summary||'')}</div>
+      ${(result.patterns||[]).map(p=>`<div class="card-sm" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span style="font-family:var(--fmono);font-size:9px;font-weight:700;color:var(--txt)">${esc(p.pattern)}</span>
+          <span style="font-family:var(--fmono);font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid ${confColor(p.confidence)};color:${confColor(p.confidence)}">${p.confidence}</span>
+          <span class="dim" style="font-size:10px;margin-left:auto">${esc(p.frequency||'')}</span>
+        </div>
+        <div style="font-size:12px;color:var(--mut);margin-bottom:4px">${esc(p.description||'')}</div>
+        ${(p.examples||[]).slice(0,2).map(ex=>`<div class="error-quote">"${esc(ex)}"</div>`).join('')}
+        ${p.norwegian_target?`<div style="font-size:12px;color:var(--acc);margin-top:3px">→ ${esc(p.norwegian_target)}</div>`:''}
+      </div>`).join('')}`;
+    if(btn)btn.textContent='Oppdater';
+    if(btn)btn.disabled=false;
+  }catch(err){
+    el.innerHTML=`<div style="font-size:12px;color:#c0392b">Feil: ${esc(err.message)}</div>`;
+    if(btn)btn.disabled=false;
+  }
+}
+async function genProfile(){
+  const subs=loadSubs().filter(s=>!s.is_fragment);
+  if(subs.length<3){alert('Trenger ≥3 innsendinger.');return;}
+  const p=document.getElementById('profile-panel');if(!p)return;
+  p.innerHTML='<div class="loading show">Genererer…</div>';
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const recent10=subs.slice(-10);
+  const dimAvgs=Object.fromEntries(dims.map(d=>[d,+(recent10.reduce((a,s)=>a+(s.scores?.[d]||0),0)/recent10.length).toFixed(2)]));
+  const weakestDim=dims.reduce((a,b)=>dimAvgs[a]<dimAvgs[b]?a:b);
+  const fossilisedCount=subs.flatMap(s=>s.errors||[]).filter(e=>e.fossilised).length;
+  const stats={total:subs.length,avg_score:(subs.reduce((a,s)=>a+(s.scores?.overall||0),0)/subs.length).toFixed(2),
+    dimension_averages_recent10:dimAvgs,weakest_dimension:weakestDim,fossilised_errors:fossilisedCount,
+    top_errors:Object.entries(subs.flatMap(s=>s.errors||[]).reduce((a,e)=>{a[e.code]=(a[e.code]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]).slice(0,5)};
+  try{
+    const raw=await callClaude(PROFILE_SYS,[{role:'user',content:JSON.stringify(stats)}],S,600,0,'Lærerprofil');
+    const meta=loadMeta();if(!meta.genome_snapshots)meta.genome_snapshots=[];
+    meta.genome_snapshots.push({date:today(),text:raw});saveMeta(meta);
+    p.innerHTML=`<div style="font-size:13px;line-height:1.7">${esc(raw)}</div><button class="btn sm" style="margin-top:10px" onclick="genProfile()">Oppdater</button>`;
+  }catch(err){p.innerHTML=`<div class="err-msg show">Feil: ${err.message}</div>`;}
+}
+async function genLetter(){
+  const subs=loadSubs().filter(s=>!s.is_fragment);
+  if(subs.length<3){alert('Trenger ≥3 innsendinger.');return;}
+  const p=document.getElementById('letter-panel');if(!p)return;
+  p.innerHTML='<div class="loading show">Genererer…</div>';
+  const lDims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const lRecent=subs.slice(-10);
+  const lDimAvgs=Object.fromEntries(lDims.map(d=>[d,+(lRecent.reduce((a,s)=>a+(s.scores?.[d]||0),0)/lRecent.length).toFixed(2)]));
+  const lWeakest=lDims.reduce((a,b)=>lDimAvgs[a]<lDimAvgs[b]?a:b);
+  const stats={total:subs.length,
+    recent_scores:lRecent.map(s=>({date:s.date,overall:s.scores?.overall,category:s.category})),
+    dimension_averages_recent10:lDimAvgs,weakest_dimension:lWeakest,
+    top_errors:Object.entries(subs.flatMap(s=>s.errors||[]).reduce((a,e)=>{a[e.code]=(a[e.code]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]).slice(0,5)};
+  try{
+    const raw=await callClaude(LETTER_SYS,[{role:'user',content:JSON.stringify(stats)}],S,800,0,'Rapport');
+    const meta=loadMeta();if(!meta.monthly_letters)meta.monthly_letters=[];
+    meta.monthly_letters.push({date:today(),text:raw});saveMeta(meta);
+    p.innerHTML=`<div style="font-size:13px;line-height:1.8;white-space:pre-wrap">${esc(raw)}</div><button class="btn sm" style="margin-top:10px" onclick="genLetter()">Generer på nytt</button>`;
+  }catch(err){p.innerHTML=`<div class="err-msg show">Feil: ${err.message}</div>`;}
+}
+async function genTask(cat){
+  const meta=loadMeta();
+  const codes=(meta.focus_areas?.[cat]?.top_codes)||['V2','PREP','COHESION'];
+  const el=document.getElementById('task-result');if(!el)return;
+  const btn=document.querySelector(`button[onclick="genTask('${cat}')"]`);
+  if(btn)btn.disabled=true;
+  el.style.display='block';el.textContent='Genererer…';
+  try{const raw=await callClaude(buildTaskSys(cat,codes),[{role:'user',content:'Generate task.'}],H,300,0,'Oppgaveforslag');el.textContent=raw;}
+  catch(err){el.textContent='Feil: '+err.message;}
+  finally{if(btn)btn.disabled=false;}
+}
+async function doCompare(){
+  const text=document.getElementById('compare-text')?.value?.trim();if(!text)return;
+  const subs=loadSubs().filter(s=>!s.is_fragment);
+  if(!subs.length){alert('Ingen innsendinger å sammenligne med.');return;}
+  const el=document.getElementById('compare-result');el.style.display='block';el.textContent='Analyserer…';
+  const dims=['innhold','tekstoppbygging','mangfold','grammatikk','register'];
+  const recent10=subs.slice(-10);
+  const dimAvgs=Object.fromEntries(dims.map(d=>[d,+(recent10.reduce((a,s)=>a+(s.scores?.[d]||0),0)/Math.max(recent10.filter(s=>s.scores?.[d]).length,1)).toFixed(2)]));
+  const weakest=dims.reduce((a,b)=>dimAvgs[a]<dimAvgs[b]?a:b);
+  const profile={
+    avg_score:(subs.reduce((a,s)=>a+(s.scores?.overall||0),0)/subs.length).toFixed(2),
+    dimension_averages_recent10:dimAvgs,
+    weakest_dimension:weakest,
+    top_errors:Object.entries(subs.flatMap(s=>s.errors||[]).reduce((a,e)=>{a[e.code]=(a[e.code]||0)+1;return a;},{}))
+      .sort((a,b)=>b[1]-a[1]).slice(0,5).map(([c])=>c),
+  };
+  const sys=`Compare this Norwegian text's demands against the learner's profile. Identify what's within range, what's high-risk given error history, where complexity exceeds current profile. Be specific. Profile: ${JSON.stringify(profile)}`;
+  try{const raw=await callClaude(sys,[{role:'user',content:text}],S,500,0,'Registerforklaring');el.textContent=raw;}
+  catch(err){el.textContent='Feil: '+err.message;}
+}
+
+// ══ INIT ══════════════════════════════════════════════════════════
+async function init(){
+  // schema_version 1: recompute all stored overalls using MIN aggregation
+  const _meta=loadMeta();
+  if(_meta.schema_version!==1){
+    const _subs=loadSubs();
+    if(_subs.length){
+      try{
+        saveSubs(_subs.map(s=>{
+          if(!s.scores)return s;
+          return{...s,
+            scores:{...s.scores,overall:computeOverall(s.scores)},
+            examiner_scores:s.examiner_scores?{...s.examiner_scores,overall:computeOverall(s.examiner_scores)}:s.examiner_scores,
+          };
+        }));
+      }catch(e){console.warn('Migration failed:',e);}
+    }
+    _meta.schema_version=1;
+    saveMeta(_meta);
+  }
+  // schema_version 2: seed error_lifecycle + fix fossilised flags to code-level matching
+  if(_meta.schema_version!==2){
+    try{
+      const _subs=loadSubs();
+      if(_subs.length){
+        // Recompute fossilised flags using new code-level approach
+        const nonFrag=_subs.filter(s=>!s.is_fragment).sort((a,b)=>a.date.localeCompare(b.date));
+        const updated=_subs.map(s=>{
+          if(!s.errors?.length)return s;
+          const idx=nonFrag.findIndex(x=>x.id===s.id);
+          const window=nonFrag.slice(Math.max(0,idx-8),idx);
+          const errors=s.errors.map(e=>{
+            const cnt=window.filter(x=>(x.error_counts||{})[e.code]>0).length;
+            const fossilised=cnt>=2;
+            const prev_dates=fossilised?window.filter(x=>(x.error_counts||{})[e.code]>0).slice(-3).map(x=>x.date):undefined;
+            return fossilised?{...e,fossilised,prev_dates}:{...e,fossilised:false,prev_dates:undefined};
+          });
+          return{...s,errors};
+        });
+        saveSubs(updated);
+        // Seed half-lives and lifecycle for all categories
+        const cats=[...new Set(_subs.map(s=>s.category).filter(Boolean))];
+        cats.forEach(c=>{try{updateHalfLives(c);}catch{}});
+        updateErrorLifecycle();
+      }
+    }catch(e){console.warn('Migration v2 failed:',e);}
+    const m=loadMeta();m.schema_version=2;saveMeta(m);
+  }
+  try{
+    const sv=await fetch('/api/shared-vocab').then(r=>r.json());
+    if(sv?.recent_vocab?.length){
+      const meta=loadMeta();
+      meta.recent_vocab=Array.isArray(sv.recent_vocab)?sv.recent_vocab.join(', '):sv.recent_vocab;
+      saveMeta(meta);
+    }
+  }catch{}
+  go('dashboard');
+}
+init();
+</script>
+
+<div id="cost-panel">
+  <div id="cost-panel-hdr" onclick="toggleCostPanel()">
+    <span style="color:var(--acc);font-weight:700">$</span>
+    <span id="cost-panel-calls" style="color:var(--mut)"></span>
+    <span id="cost-panel-total" style="margin-left:auto;font-weight:700;color:var(--yel)"></span>
+    <span id="cost-chevron" style="margin-left:6px;color:var(--mut)">▼</span>
+    <span onclick="event.stopPropagation();_costLog=[];renderCostPanel()" style="margin-left:8px;color:var(--mut);cursor:pointer;font-size:11px" title="Tøm logg">×</span>
+  </div>
+  <div id="cost-panel-body"><div id="cost-panel-rows"></div></div>
+</div>
+
+</body>
+</html>
