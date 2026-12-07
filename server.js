@@ -8,6 +8,16 @@ const app  = express();
 const PORT = process.env.PORT || 3002;
 const KEY  = process.env.ANTHROPIC_API_KEY || '';
 
+// Only accept API calls from this app's own page (blocks other websites)
+const ALLOWED_ORIGINS = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
+function sameOriginOnly(req, res, next) {
+  const origin = req.headers.origin;
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return res.status(403).json({ error: 'Forbidden: cross-origin requests are not allowed.' });
+  }
+  next();
+}
+
 app.use(express.json({ limit: '10mb' }));
 
 app.get('/', (_req, res) => {
@@ -19,7 +29,7 @@ app.use(express.static('.'));
 
 app.get('/api/status', (_req, res) => res.json({ ok: !!KEY }));
 
-app.post('/api/messages', async (req, res) => {
+app.post('/api/messages', sameOriginOnly, async (req, res) => {
   if (!KEY) return res.status(500).json({ error: 'ANTHROPIC_API_KEY not set in .env' });
   const { model, max_tokens, system, messages } = req.body;
   try {
@@ -50,7 +60,7 @@ app.get('/api/shared-vocab', async (_req, res) => {
   }
 });
 
-app.post('/api/shared-vocab', async (req, res) => {
+app.post('/api/shared-vocab', sameOriginOnly, async (req, res) => {
   try {
     let existing = { recent_vocab: [], observations: [] };
     try { existing = JSON.parse(await readFile(SHARED_VOCAB, 'utf8')); } catch {}
@@ -64,7 +74,8 @@ app.post('/api/shared-vocab', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// Listen on this Mac only (not reachable from other devices on the network)
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`[skrivemaskin] http://localhost:${PORT}`);
   if (!KEY) console.warn('[server] WARNING: ANTHROPIC_API_KEY not set in .env');
 });
