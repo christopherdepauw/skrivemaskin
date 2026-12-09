@@ -4,6 +4,9 @@ A writing coach for the Norskprøven C1 exam. Paste in a Norwegian text and it i
 
 I built it to prepare for the exam myself, and the interface is in Norwegian.
 
+![The dashboard](docs/screenshots/dashboard.png)
+*The dashboard: current level and weakest criterion, the trend across all texts, a forecast to C1, and the errors to work on first.*
+
 ## What it does
 
 **Assesses like the real exam.** Each text is scored on the five official Norskprøven criteria, in the language of the official assessment form.
@@ -29,6 +32,9 @@ A drill queue brings errors back at growing intervals until they stick.
 - a chat to discuss the feedback
 
 **Respects the budget.** Each task uses the smallest model that does it well, and a panel shows the cost of every call.
+
+![Statistics](docs/screenshots/statistics.png)
+*Statistics: trends for each of the five exam criteria, and every error code with its text types, first and last appearance, and recent trend. FOSSILISERT marks errors that keep coming back.*
 
 ## How it was built
 
