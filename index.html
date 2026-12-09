@@ -247,11 +247,59 @@ function loadSubs(){try{return JSON.parse(localStorage.getItem(LS_SUBS)||'[]')}c
 function saveSubs(s){
   try{localStorage.setItem(LS_SUBS,JSON.stringify(s));}
   catch(e){if(e.name==='QuotaExceededError')alert('Lagring full — last ned en sikkerhetskopi fra Innstillinger før du fortsetter.');else throw e;}
+  queueDataLog();
 }
 function loadMeta(){try{return JSON.parse(localStorage.getItem(LS_META)||'{}')}catch{return{}}}
 function saveMeta(m){
   try{localStorage.setItem(LS_META,JSON.stringify(m));}
   catch(e){if(e.name==='QuotaExceededError')alert('Lagring full — last ned en sikkerhetskopi fra Innstillinger.');else throw e;}
+  queueDataLog();
+}
+
+// ══ DATA LOG ══════════════════════════════════════════════════════
+// Every change is also sent to the server, which keeps a copy on disk
+// (~/Desktop/app_data/skrivemaskin.json) under git. The draft is not included.
+// If this browser has no texts but a saved copy exists, a banner offers it.
+let dataLogTimer=null;
+function queueDataLog(){clearTimeout(dataLogTimer);dataLogTimer=setTimeout(sendDataLog,3000);}
+async function sendDataLog(){
+  dataLogTimer=null;
+  try{
+    const r=await fetch('/api/data-log',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({version:1,sm_submissions:loadSubs(),sm_meta:loadMeta()})});
+    if(r.status===409)showDataLogBanner(await r.json());
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&dataLogTimer){clearTimeout(dataLogTimer);sendDataLog();}
+});
+async function checkDataLog(){
+  if(loadSubs().length)return;
+  try{
+    const info=await(await fetch('/api/data-log/info')).json();
+    if(info.exists&&info.count>0)showDataLogBanner(info);
+  }catch{}
+}
+function showDataLogBanner(info){
+  if(document.getElementById('dataLogBanner'))return;
+  const when=info.saved?new Date(info.saved).toLocaleString('nb-NO'):'en tidligere økt';
+  const bar=document.createElement('div');
+  bar.id='dataLogBanner';
+  bar.style.cssText='position:sticky;top:0;z-index:9999;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:#fff7e0;color:#1c2a16;border-bottom:2px solid #b07d10;font-size:13px';
+  bar.innerHTML=`<span style="flex:1">Ingen tekster i denne nettleseren. En lagret kopi fra <b>${when}</b> har <b>${Number(info.count)}</b> tekster.</span>
+    <button class="btn pri sm" onclick="loadDataLog()">Last inn lagret kopi</button>
+    <button class="btn sm" onclick="this.parentNode.remove()">Ikke nå</button>`;
+  document.body.prepend(bar);
+}
+async function loadDataLog(){
+  try{
+    const d=await(await fetch('/api/data-log')).json();
+    if(!Array.isArray(d.sm_submissions)||typeof d.sm_meta!=='object')throw new Error('den lagrede kopien er ufullstendig');
+    if(!confirm(`Laste inn den lagrede kopien?\n\n${d.sm_submissions.length} tekster · lagret ${(d.saved||'').slice(0,10)}`))return;
+    saveSubs(d.sm_submissions);saveMeta(d.sm_meta);
+    document.getElementById('dataLogBanner')?.remove();
+    go('dashboard');
+  }catch(err){alert('Kunne ikke laste inn kopien: '+err.message);}
 }
 
 const DEF_CT={
@@ -2508,6 +2556,7 @@ async function init(){
   go('dashboard');
 }
 init();
+checkDataLog(); // empty browser + saved copy on disk → offer it
 </script>
 
 <div id="cost-panel">
