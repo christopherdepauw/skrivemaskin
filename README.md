@@ -30,6 +30,10 @@ A drill queue brings errors back at growing intervals until they stick.
 
 **Respects the budget.** Each task uses the smallest model that does it well, and a panel shows the cost of every call.
 
+## How it was built
+
+The decisions behind it, with dates and measured results, are in [docs/HISTORY.md](docs/HISTORY.md).
+
 ## Built with
 
 - Node.js and Express for a small local server that keeps the API key off the page.
